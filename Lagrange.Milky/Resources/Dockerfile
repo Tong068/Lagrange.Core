@@ -1,22 +1,34 @@
-FROM mcr.microsoft.com/dotnet/sdk:10.0-alpine-aot AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0.404-noble AS build
+ARG SOURCE_REVISION=local-build
+WORKDIR /src
+COPY Lagrange.Milky/*.csproj Lagrange.Milky/
+COPY Lagrange.Core/*.csproj Lagrange.Core/
+COPY Lagrange.Core.Generator/*.csproj Lagrange.Core.Generator/
+COPY Lagrange.Proto.Generator/*.csproj Lagrange.Proto.Generator/
+COPY Lagrange.Proto/*.csproj Lagrange.Proto/
+COPY Lagrange.Milky.Generator/*.csproj Lagrange.Milky.Generator/
+RUN dotnet restore Lagrange.Milky/Lagrange.Milky.csproj -p:PublishAot=false -p:IsAotCompatible=false
+COPY Lagrange.Core/ Lagrange.Core/
+COPY Lagrange.Core.Generator/ Lagrange.Core.Generator/
+COPY Lagrange.Proto/ Lagrange.Proto/
+COPY Lagrange.Proto.Generator/ Lagrange.Proto.Generator/
+COPY Lagrange.Milky/ Lagrange.Milky/
+COPY Lagrange.Milky.Generator/ Lagrange.Milky.Generator/
+RUN dotnet publish Lagrange.Milky/Lagrange.Milky.csproj -c Release --no-restore \
+    -p:PublishAot=false -p:IsAotCompatible=false -p:UseAppHost=false \
+    -p:SourceRevisionId=$SOURCE_REVISION --self-contained false -o /out
 
-WORKDIR /app/src
-
-COPY --link Lagrange.Milky/*.csproj             Lagrange.Milky/
-COPY --link Lagrange.Core/*.csproj              Lagrange.Core/
-COPY --link Lagrange.Core.Generator/*.csproj    Lagrange.Core.Generator/
-COPY --link Lagrange.Proto.Generator/*.csproj   Lagrange.Proto.Generator/
-COPY --link Lagrange.Proto/*.csproj             Lagrange.Proto/
-COPY --link Lagrange.Milky.Generator/*.csproj   Lagrange.Milky.Generator/
-RUN dotnet restore Lagrange.Milky
-
-COPY --link . .
-RUN dotnet publish Lagrange.Milky -c Release -p:DebugType=none -o /app/bin
-
-
-FROM alpine
-
-WORKDIR /root
-
-COPY --from=build /app/bin/ /usr/local/bin/
-CMD ["Lagrange.Milky"]
+FROM mcr.microsoft.com/dotnet/runtime:10.0.9-noble
+RUN mkdir -p /data /opt/lagrange \
+    && chown 1654:1654 /data \
+    && chmod 0700 /data
+COPY --from=build /out/ /opt/lagrange/
+COPY deploy/appsettings.docker.json /opt/lagrange/appsettings.default.json
+COPY --chmod=755 deploy/docker-entrypoint.sh /usr/local/bin/lagrange-milky
+ENV DOTNET_EnableDiagnostics=0 \
+    DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1
+WORKDIR /data
+USER 1654:1654
+EXPOSE 3000
+STOPSIGNAL SIGTERM
+ENTRYPOINT ["/usr/local/bin/lagrange-milky"]

@@ -187,6 +187,7 @@ public sealed class SSEEventHandler : IHttpHandler, IGenericEventHandler, IDispo
 
         await using var scope = _scopeFactory.CreateAsyncScope();
         var converter = scope.ServiceProvider.GetRequiredService<IEventConverter<TEvent>>();
+        if (!converter.CanConvert(@event)) return;
         byte[] bytes = Serializer.JsonSerializeToUtf8Bytes(new MilkyEvent
         {
             EventType = converter.Name,

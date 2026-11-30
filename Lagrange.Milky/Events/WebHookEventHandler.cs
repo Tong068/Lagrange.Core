@@ -47,9 +47,10 @@ public class WebHookEventHandler(IServiceScopeFactory scopeFactory, ILogger<WebH
     public async Task OnEvent<TEvent>(BotContext lagrange, TEvent @event) where TEvent : EventBase
     {
         if (_suppressSelfMessageEvents && @event is BotMessageEvent message && message.Message.Contact.Uin == _lagrange.BotUin) return;
-        
+
         await using var scope = _scopeFactory.CreateAsyncScope();
         var converter = scope.ServiceProvider.GetRequiredService<IEventConverter<TEvent>>();
+        if (!converter.CanConvert(@event)) return;
         byte[] bytes = Serializer.JsonSerializeToUtf8Bytes(new MilkyEvent
         {
             EventType = converter.Name,

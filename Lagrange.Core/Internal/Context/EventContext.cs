@@ -1,4 +1,4 @@
-﻿using System.Collections.Frozen;
+using System.Collections.Frozen;
 using Lagrange.Core.Common.Entity;
 using Lagrange.Core.Events;
 using Lagrange.Core.Exceptions;
@@ -28,8 +28,19 @@ internal class EventContext : IDisposable
         {
             await HandleOutgoingEvent(@event);
             var (frame, attribute) = await _context.ServiceContext.Resolve(@event);
+            TongLoginBridge.Bind(_context, @event, frame);
             var @return = await _context.PacketContext.SendPacket(frame, attribute);
-            var resolved = await _context.ServiceContext.Resolve(@return);
+            ProtocolEvent resolved;
+            try
+            {
+                resolved = await _context.ServiceContext.Resolve(@return);
+                await TongLoginBridge.CompleteAsync(_context, frame, resolved);
+            }
+            catch
+            {
+                if (_context.Config.SignProvider is Lagrange.Core.Common.TongSignProvider tong) await tong.TimedOutAsync(frame);
+                throw;
+            }
 
             var result = resolved as T ?? throw new LagrangeException($"The event type is not the same as the expected type. Expected: {typeof(T)}, Actual: {resolved.GetType()}");
             await HandleIncomingEvent(result);

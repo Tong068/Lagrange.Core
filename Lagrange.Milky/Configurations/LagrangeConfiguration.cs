@@ -38,8 +38,9 @@ public class LagrangeProtocolConfiguration(LagrangeSignerConfiguration signer, P
     public LagrangeSignerConfiguration Signer { get; } = signer;
 }
 
-public class LagrangeSignerConfiguration(string baseUrl, string token, string? proxyUrl = null)
+public class LagrangeSignerConfiguration(string baseUrl, string token, string? proxyUrl = null, bool tongLifecycle = false)
 {
+    public bool TongLifecycle { get; } = tongLifecycle;
     public string BaseUrl { get; } = baseUrl;
     public string NormalizedBaseUrl => BaseUrl.EndsWith('/') ? BaseUrl : $"{BaseUrl}/";
     public string Token { get; } = token;

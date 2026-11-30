@@ -14,6 +14,27 @@ internal class SocketContext : IClientListener, IDisposable
     public uint HeaderSize => 4;
     
     public bool Connected => _client.Connected;
+    internal ulong Generation { get; private set; }
+    private readonly SemaphoreSlim _tongSend = new(1, 1);
+    internal async Task<int> SendTongFrame(ReadOnlyMemory<byte> bytes, ulong generation)
+    {
+        await _tongSend.WaitAsync();
+        int sent = 0;
+        try
+        {
+            if (!Connected || Generation != generation) throw new IOException("TONG_CONNECTION_CHANGED");
+            while (sent < bytes.Length)
+            {
+                int n;
+                try { n = await _client.Send(bytes[sent..]); }
+                catch { Disconnect(); return sent; }
+                if (n <= 0) { Disconnect(); return sent; }
+                sent += n;
+            }
+            return sent;
+        }
+        finally { _tongSend.Release(); }
+    }
     
     private readonly ClientListener _client;
     
@@ -31,10 +52,11 @@ internal class SocketContext : IClientListener, IDisposable
     public uint GetPacketLength(ReadOnlySpan<byte> header) => BinaryPrimitives.ReadUInt32BigEndian(header);
 
     public void OnRecvPacket(ReadOnlySpan<byte> packet) => _context.PacketContext.DispatchPacket(packet);
+    public void OnRecvPacket(ReadOnlySpan<byte> packet, ulong generation) => _context.PacketContext.DispatchPacket(packet, generation);
 
     public void OnDisconnect()
     {
-        
+        if (_config.SignProvider is TongSignProvider) _context.PacketContext.TongDisconnected(Generation);
     }
 
     public void OnSocketError(Exception e, ReadOnlyMemory<byte> data)
@@ -50,7 +72,16 @@ internal class SocketContext : IClientListener, IDisposable
         if (_config.GetOptimumServer) await SortServers(servers);
         bool connected = await _client.Connect(servers[0]);
         
-        if (connected) _context.LogInfo(Tag, "Connected to the server {0}", servers[0]);
+        if (connected)
+        {
+            Generation = _client.ConnectionGeneration;
+            if (_config.SignProvider is TongSignProvider tong)
+            {
+                try { await tong.ConnectedAsync(Generation); }
+                catch { Disconnect(); throw; }
+            }
+            _context.LogInfo(Tag, "Connected to the server {0}", servers[0]);
+        }
         else _context.LogError(Tag, "Failed to connect to the server {0}", null,servers[0]);
         
         return connected;

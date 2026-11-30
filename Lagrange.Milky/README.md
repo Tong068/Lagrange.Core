@@ -8,6 +8,10 @@ _[Milky](https://github.com/SaltifyDev/milky) protocol implementation based on [
 
 ## Document
 
+本 fork 包含 Tong.sign 适配。Docker 部署使用我们自己的镜像：
+**`ghcr.io/tong068/lagrange.milky:latest`**。
+直接运行命令和配置见 [Docker 部署](../docs/docker.md)，适配边界见 [Tong.sign 接入](../docs/tong-sign.md)。
+
 https://lagrangedev.github.io/Lagrange.Milky.Document
 
 ## Contribute

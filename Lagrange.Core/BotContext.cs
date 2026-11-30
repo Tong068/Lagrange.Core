@@ -1,4 +1,4 @@
-﻿using System.Diagnostics.CodeAnalysis;
+using System.Diagnostics.CodeAnalysis;
 using Lagrange.Core.Common;
 using Lagrange.Core.Events;
 using Lagrange.Core.Events.EventArgs;
@@ -95,8 +95,15 @@ public class BotContext : IDisposable
 
     public void Dispose()
     {
-        EventInvoker.Dispose();
-        SocketContext.Dispose();
-        EventContext.Dispose();
+        try
+        {
+            if (Config.SignProvider is TongSignProvider tong) tong.Dispose();
+        }
+        finally
+        {
+            EventInvoker.Dispose();
+            SocketContext.Dispose();
+            EventContext.Dispose();
+        }
     }
 }

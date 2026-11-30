@@ -11,6 +11,7 @@ on:
 
 jobs:
   nuget-push:
+    if: github.repository == 'LagrangeDev/Lagrange.Core'
     runs-on: ubuntu-latest
     permissions:
       id-token: write

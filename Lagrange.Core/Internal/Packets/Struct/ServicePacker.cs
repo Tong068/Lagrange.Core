@@ -10,7 +10,7 @@ internal class ServicePacker(BotContext context) : StructBase(context)
 {
     private static readonly ReadOnlyMemory<byte> EmptyD2Key = new byte[16];
     
-    public ReadOnlyMemory<byte> BuildProtocol12(BinaryPacket sso, ServiceAttribute options)
+    public ReadOnlyMemory<byte> BuildProtocol12(BinaryPacket sso, ServiceAttribute options, long? transportUin = null)
     {
         var cipher = options.EncryptType switch
         {
@@ -30,7 +30,7 @@ internal class ServicePacker(BotContext context) : StructBase(context)
         if (options.EncryptType == EncryptType.EncryptD2Key) writer.Write(Keystore.WLoginSigs.D2, Prefix.Int32 | Prefix.WithPrefix);
         else writer.Write(4);
         writer.Write((byte)0);
-        writer.Write(Keystore.Uin.ToString(), Prefix.Int32 | Prefix.WithPrefix);
+        writer.Write((transportUin ?? Keystore.Uin).ToString(), Prefix.Int32 | Prefix.WithPrefix);
         writer.Write(cipher);
         
         writer.ExitLengthBarrier<int>(true);
@@ -56,7 +56,7 @@ internal class ServicePacker(BotContext context) : StructBase(context)
         writer.Write((byte)options.EncryptType);
         writer.Write(sso.Sequence);
         writer.Write((byte)0);
-        writer.Write(Keystore.Uin.ToString(), Prefix.Int32 | Prefix.WithPrefix);
+        writer.Write((sso.TongTransportUin ?? Keystore.Uin).ToString(), Prefix.Int32 | Prefix.WithPrefix);
         writer.Write(cipher);
         
         writer.ExitLengthBarrier<int>(true);

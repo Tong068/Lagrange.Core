@@ -168,6 +168,7 @@ public sealed class WebSocketEventHandler : IHttpHandler, IGenericEventHandler, 
 
         await using var scope = _scopeFactory.CreateAsyncScope();
         var converter = scope.ServiceProvider.GetRequiredService<IEventConverter<TEvent>>();
+        if (!converter.CanConvert(@event)) return;
         byte[] bytes = Serializer.JsonSerializeToUtf8Bytes(new MilkyEvent
         {
             EventType = converter.Name,

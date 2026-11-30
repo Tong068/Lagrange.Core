@@ -8,6 +8,14 @@ QQ Group: 894446744
 
 ## Notice
 
+This is **Tong068's Tong.sign-adapted fork** of Lagrange.Core V2. It includes the
+LinuxQQ 54395 signing lifecycle bridge and the Milky temporary-message conversion fix.
+
+**Docker 镜像：`ghcr.io/tong068/lagrange.milky:latest`**。
+这是本仓库源码构建的适配版，使用独立的 Tong.sign 服务。
+配置、`docker run` 命令、扫码登录和更新方式见 **[Docker 部署文档](docs/docker.md)**。
+适配范围和来源见 [Tong.sign 接入说明](docs/tong-sign.md)。
+
 The current branch is V2 implementation of Lagrange.Core.
 
 For V1 that has sunset, Please check [v1](https://github.com/LagrangeDev/Lagrange.Core/tree/v1) branch of this Repository
@@ -26,9 +34,9 @@ If you are using other languages, the module [Lagrange.Core.NativeAPI](https://l
 
 ### Providing web service to bot applications
 
-The project [Lagrange.Milky](https://github.com/LagrangeDev/Lagrange.Core/tree/master/Lagrange.Milky) implements [Milky](https://milky.ntqqrev.org/) protocol. You can use it to provide web service to bot applications like NoneBot ~~and Saltify~~.
+The project [Lagrange.Milky](Lagrange.Milky) implements [Milky](https://milky.ntqqrev.org/) protocol. You can use it to provide web service to bot applications like NoneBot ~~and Saltify~~.
 
-Check [Lagrange.Milky README](https://github.com/LagrangeDev/Lagrange.Core/tree/master/Lagrange.Milky#readme) for more information.
+Check [Lagrange.Milky README](Lagrange.Milky/README.md) for more information.
 
 ## Appendix
 

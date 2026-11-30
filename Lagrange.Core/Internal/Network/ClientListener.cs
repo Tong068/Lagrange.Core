@@ -14,6 +14,8 @@ internal abstract partial class ClientListener : IClientListener
     public abstract uint HeaderSize { get; }
 
     protected SocketSession? Session;
+    private long _connectionSerial;
+    public ulong ConnectionGeneration => Session?.Generation ?? 0;
 
     /// <summary>
     /// Construct a tcp client
@@ -25,6 +27,7 @@ internal abstract partial class ClientListener : IClientListener
         try
         {
             await session.Socket.ConnectAsync(uri, port);
+            session.Generation = checked((ulong)Interlocked.Increment(ref _connectionSerial));
             _ = ReceiveLoop(session);
             return true;
         }
@@ -154,7 +157,7 @@ internal abstract partial class ClientListener : IClientListener
                 {
                     var packet = new byte[packetLength];
                     buffer.AsSpan(0, packetLength).CopyTo(packet);
-                    OnRecvPacket(packet);
+                    OnRecvPacket(packet, session.Generation);
                 }
                 catch (Exception e)
                 {
@@ -186,12 +189,14 @@ internal abstract partial class ClientListener : IClientListener
         if (Interlocked.CompareExchange(ref Session, null, session) == session)
         {
             session.Dispose();
+            OnDisconnect();
         }
     }
 
     public abstract uint GetPacketLength(ReadOnlySpan<byte> header);
 
     public abstract void OnRecvPacket(ReadOnlySpan<byte> packet);
+    public virtual void OnRecvPacket(ReadOnlySpan<byte> packet, ulong generation) => OnRecvPacket(packet);
 
     public abstract void OnDisconnect();
 

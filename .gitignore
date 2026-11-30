@@ -14,3 +14,14 @@
 # Rider (and other IDEs that use .idea)
 /.idea
 /global.json
+
+# Local login material and build/test workspaces
+**/.private/
+**/bin/
+**/obj/
+**/.env
+**/.env.*
+*.ks
+qrcode.png
+/data/
+/appsettings.json

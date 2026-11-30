@@ -1,0 +1,27 @@
+# Only the production source needed to build Milky enters the build context.
+**
+!Lagrange.Core/
+!Lagrange.Core/**
+!Lagrange.Core.Generator/
+!Lagrange.Core.Generator/**
+!Lagrange.Proto/
+!Lagrange.Proto/**
+!Lagrange.Proto.Generator/
+!Lagrange.Proto.Generator/**
+!Lagrange.Milky/
+!Lagrange.Milky/**
+!Lagrange.Milky.Generator/
+!Lagrange.Milky.Generator/**
+!deploy/
+!deploy/appsettings.docker.json
+!deploy/docker-entrypoint.sh
+**/bin
+**/bin/**
+**/obj
+**/obj/**
+**/.private
+**/.private/**
+**/.env
+**/.env.*
+**/*.ks
+**/qrcode.png

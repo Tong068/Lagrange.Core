@@ -7,6 +7,7 @@ internal abstract partial class ClientListener
     protected sealed class SocketSession : IDisposable
     {
         public Socket Socket { get; }
+        public ulong Generation { get; set; }
 
         private CancellationTokenSource? _cts;
 

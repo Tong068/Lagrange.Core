@@ -42,6 +42,7 @@ internal class WtExchangeLogic : ILogic, IDisposable
     private TaskCompletionSource<string>? _smsSource;
 
     private HttpClient? _client;
+    private readonly SemaphoreSlim _tongPoll = new(1, 1);
 
     public WtExchangeLogic(BotContext context)
     {
@@ -72,7 +73,18 @@ internal class WtExchangeLogic : ILogic, IDisposable
 
     public async Task<bool> Login(long uin, string? password, CancellationToken token)
     {
+        try { return await LoginCore(uin, password, token); }
+        catch (OperationCanceledException)
+        {
+            if (_context.Config.SignProvider is TongSignProvider tong) await tong.CancelAsync();
+            throw;
+        }
+    }
+    private async Task<bool> LoginCore(long uin, string? password, CancellationToken token)
+    {
         _token = token;
+        if (_context.Config.SignProvider is TongSignProvider tong)
+            await tong.StartLoginAsync(!string.IsNullOrEmpty(password));
 
         token.UnsafeRegister(_ =>
         {
@@ -115,6 +127,7 @@ internal class WtExchangeLogic : ILogic, IDisposable
         }
 
         _context.SocketContext.Disconnect();
+        if (_context.Config.SignProvider is TongSignProvider tong) await tong.CloseAsync();
         return true;
     }
 
@@ -283,11 +296,15 @@ internal class WtExchangeLogic : ILogic, IDisposable
                         case NTLoginRetCode.LOGIN_ERROR_PROOF_WATER:
                             _context.LogInfo(Tag, "Captcha required, URL: {0}", result.JumpingUrl);
 
+                            string? tongCaptcha = _context.Config.SignProvider is TongSignProvider captchaSigner ? await captchaSigner.BeginCaptchaAsync() : null;
+                            _captchaSource = new TaskCompletionSource<(string, string)>(TaskCreationOptions.RunContinuationsAsynchronously);
                             _context.EventInvoker.PostEvent(new BotCaptchaEvent(result.JumpingUrl));
-                            _captchaSource = new TaskCompletionSource<(string, string)>();
+                            if (tongCaptcha != null && _context.Config.SignProvider is TongSignProvider startedCaptcha) await startedCaptcha.VerificationDispatchedAsync(tongCaptcha);
 
                             string sid = result.JumpingUrl.Split("&sid=")[1].Split("&")[0];
                             var (ticket, randStr) = await _captchaSource.Task;
+                            if (tongCaptcha != null && _context.Config.SignProvider is TongSignProvider completedCaptcha)
+                                await completedCaptcha.CompleteVerificationAsync(tongCaptcha, new System.Text.Json.Nodes.JsonObject { ["kind"] = "captcha_accepted" });
                             result = await _context.EventContext.SendEvent<PasswordLoginEventResp>(new PasswordLoginEventReq(password, (ticket, randStr, sid)));
                             break;
                         case NTLoginRetCode.LOGIN_ERROR_NEW_DEVICE:
@@ -386,6 +403,7 @@ internal class WtExchangeLogic : ILogic, IDisposable
     {
         try
         {
+            if (_context.Config.SignProvider is TongSignProvider tong) await tong.InitializeAccountAsync();
             var infoSync = await _context.EventContext.SendEvent<InfoSyncEventResp>(new InfoSyncEventReq());
             if (infoSync.Message == "register success")
             {
@@ -424,6 +442,10 @@ internal class WtExchangeLogic : ILogic, IDisposable
 
     private void OnQueryState(object? state) => Task.Run(async () =>
     {
+        bool tongPolling = _context.Config.SignProvider is TongSignProvider;
+        if (tongPolling && !await _tongPoll.WaitAsync(0)) return;
+        try
+        {
         if (_transEmpSource == null) return;
 
         bool isUnusual = (bool?)state ?? false;
@@ -484,6 +506,13 @@ internal class WtExchangeLogic : ILogic, IDisposable
                 _timers[QueryStateTag].Change(Timeout.Infinite, Timeout.Infinite);
                 break;
         }
+        }
+        catch (Exception e) when (tongPolling)
+        {
+            _timers[QueryStateTag].Change(Timeout.Infinite, Timeout.Infinite);
+            _transEmpSource?.TrySetException(e);
+        }
+        finally { if (tongPolling) _tongPoll.Release(); }
     });
 
     private void OnExchangeEmp(object? state) => Task.Run(async () =>
@@ -506,6 +535,10 @@ internal class WtExchangeLogic : ILogic, IDisposable
 
     private void OnNewDevice(object? state) => Task.Run(async () =>
     {
+        bool tongPolling = _context.Config.SignProvider is TongSignProvider;
+        if (tongPolling && !await _tongPoll.WaitAsync(0)) return;
+        try
+        {
         if (_client == null || _transEmpSource == null) throw new InvalidOperationException("Can not find client");
 
         var (url, payload) = (ValueTuple<string, string>)(state ?? throw new InvalidOperationException());
@@ -513,7 +546,7 @@ internal class WtExchangeLogic : ILogic, IDisposable
         var json = JsonHelper.Deserialize<NTNewDeviceQrCodeResponse>(await response.Content.ReadAsStringAsync());
         if (json == null) return;
 
-        if (json.ActionStatus == "OK" && string.IsNullOrEmpty(json.StrNtSuccToken))
+        if (json.ActionStatus == "OK" && !string.IsNullOrEmpty(json.StrNtSuccToken))
         {
             _timers[NewDeviceTag].Change(Timeout.Infinite, Timeout.Infinite);
 
@@ -533,6 +566,13 @@ internal class WtExchangeLogic : ILogic, IDisposable
                 _transEmpSource.TrySetResult(false);
             }
         }
+        }
+        catch (Exception e) when (tongPolling)
+        {
+            _timers[NewDeviceTag].Change(Timeout.Infinite, Timeout.Infinite);
+            _transEmpSource?.TrySetException(e);
+        }
+        finally { if (tongPolling) _tongPoll.Release(); }
     });
 
     private static readonly Dictionary<ushort, Action<byte[], BotContext>> WLoginSigDelegates = new()

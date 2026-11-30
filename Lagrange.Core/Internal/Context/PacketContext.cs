@@ -1,4 +1,4 @@
-﻿using System.Collections.Concurrent;
+using System.Collections.Concurrent;
 using Lagrange.Core.Common;
 using Lagrange.Core.Common.Entity;
 using Lagrange.Core.Internal.Packets.Struct;
@@ -6,7 +6,7 @@ using Lagrange.Core.Services;
 
 namespace Lagrange.Core.Internal.Context;
 
-internal class PacketContext
+internal partial class PacketContext
 {
     private readonly ConcurrentDictionary<int, SsoPacketValueTaskSource> _pendingTasks = new();
 
@@ -37,6 +37,7 @@ internal class PacketContext
 
     public ValueTask<BotSsoPacket> SendPacket(BotSsoPacket packet, ServiceAttribute options)
     {
+        if (SignProvider is TongSignProvider tong) return new ValueTask<BotSsoPacket>(SendTongPacket(packet, options, tong));
         var tcs = new SsoPacketValueTaskSource();
         _pendingTasks.TryAdd(packet.Sequence, tcs);
 
@@ -99,10 +100,12 @@ internal class PacketContext
         return new ValueTask<BotSsoPacket>(tcs, 0);
     }
 
-    public void DispatchPacket(ReadOnlySpan<byte> buffer)
+    public void DispatchPacket(ReadOnlySpan<byte> buffer, ulong connectionGeneration = 0)
     {
+        if (SignProvider is TongSignProvider && connectionGeneration != _context.SocketContext.Generation) return;
         var service = _servicePacker.Parse(buffer);
         var sso = _ssoPacker.Parse(service);
+        if (SignProvider is TongSignProvider && DispatchTong(sso, connectionGeneration)) return;
 
         if (_pendingTasks.TryRemove(sso.Sequence, out var tcs))
         {

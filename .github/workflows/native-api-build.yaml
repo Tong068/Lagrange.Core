@@ -25,6 +25,7 @@ on:
 
 jobs:
   build:
+    if: github.repository == 'LagrangeDev/Lagrange.Core' || github.event_name == 'workflow_dispatch'
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:

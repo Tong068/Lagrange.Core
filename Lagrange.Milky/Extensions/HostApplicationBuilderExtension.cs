@@ -31,7 +31,13 @@ public static class HostApplicationBuilderExtension
             ?? throw new Exception("Failed to load 'Lagrange' configuration");
         builder.Services.AddSingleton(configuration);
 
-        builder.Services.TryAddSingleton<BotSignProvider, HttpSigner>();
+        if (configuration.Protocol.Signer.TongLifecycle)
+        {
+            if (configuration.Protocol.Signer.ProxyUrl != null) throw new NotSupportedException("Tong.sign local bridge does not use ProxyUrl");
+            builder.Services.AddSingleton<BotSignProvider>(new TongSignProvider(configuration.Protocol.Signer.NormalizedBaseUrl,
+                configuration.Protocol.Signer.Token, configuration.Login.Uin));
+        }
+        else builder.Services.TryAddSingleton<BotSignProvider, HttpSigner>();
         builder.Services.AddSingleton(sp =>
         {
             var environment = sp.GetRequiredService<IHostEnvironment>();
@@ -54,7 +60,8 @@ public static class HostApplicationBuilderExtension
                 : BotKeystore.CreateEmpty();
 
             var appInfo = configuration.Protocol.AppInfo
-                ?? BotAppInfo.ProtocolToAppInfo[(Protocols)configuration.Protocol.Platform];
+                ?? (configuration.Protocol.Signer.TongLifecycle ? TongSignProvider.Profile54395
+                    : BotAppInfo.ProtocolToAppInfo[(Protocols)configuration.Protocol.Platform]);
 
             return BotFactory.Create(config, ks, appInfo);
         });

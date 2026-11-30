@@ -14,6 +14,7 @@ internal interface IClientListener
     /// On handle a packet
     /// </summary>
     public void OnRecvPacket(ReadOnlySpan<byte> packet);
+    public void OnRecvPacket(ReadOnlySpan<byte> packet, ulong generation) => OnRecvPacket(packet);
 
     /// <summary>
     /// On client disconnect

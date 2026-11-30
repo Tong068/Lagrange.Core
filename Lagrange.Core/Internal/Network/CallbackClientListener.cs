@@ -9,6 +9,7 @@ internal sealed class CallbackClientListener(IClientListener listener) : ClientL
     public override void OnDisconnect() => listener.OnDisconnect();
 
     public override void OnRecvPacket(ReadOnlySpan<byte> packet) => listener.OnRecvPacket(packet);
+    public override void OnRecvPacket(ReadOnlySpan<byte> packet, ulong generation) => listener.OnRecvPacket(packet, generation);
 
     public override void OnSocketError(Exception e, ReadOnlyMemory<byte> data = default) => listener.OnSocketError(e, data);
 }

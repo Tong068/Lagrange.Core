@@ -1,7 +1,13 @@
-﻿namespace Lagrange.Core.Common.Entity;
+namespace Lagrange.Core.Common.Entity;
 
 public class BotSsoPacket
 {
+    internal ulong TongConnectionGeneration { get; set; }
+    internal string? TongOperation { get; set; }
+    internal long? TongTransportUin { get; set; }
+    internal TongPrepared? TongPrepared { get; set; }
+    internal BotSsoPacket? TongOriginal { get; set; }
+    internal Func<BotSsoPacket,Task<System.Text.Json.Nodes.JsonObject>>? TongDecoder { get; set; }
     public ReadOnlyMemory<byte> Data { get; }
 
     public string Command { get; }

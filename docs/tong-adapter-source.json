@@ -1,0 +1,138 @@
+{
+  "commit": "e1bd4baa16fa86ef000154e3eecb7816a29b63a7",
+  "files": [
+    {
+      "path": "Lagrange.Core/BotContext.cs",
+      "upstream_sha256": "82c7fc38138a04e43d3912ffcbf217077f090e913230ddfa62db0cc511198bbd",
+      "overlay_sha256": "8e0cf88fe7be5f94fcb263a84386db0cb0ae4b006e6e5a15ab66a809e304b153",
+      "normalized_sha256": "8e0cf88fe7be5f94fcb263a84386db0cb0ae4b006e6e5a15ab66a809e304b153"
+    },
+    {
+      "path": "Lagrange.Core/Common/Entity/BotSsoPacket.cs",
+      "upstream_sha256": "c7e8d8c0b308b78248c812c0432860428182d398ed01d1a0451271a0296c09ec",
+      "overlay_sha256": "3388d4d32131ad0e604d6516ed3f7b4f2b539226dd4ea6d0a0fb4e9a5288f1e7",
+      "normalized_sha256": "fe4c2ac3c581fe2aea74bcb3954cfb863c2482823dd024869eae056abc49e053"
+    },
+    {
+      "path": "Lagrange.Core/Common/TongCommands.cs",
+      "upstream_sha256": null,
+      "overlay_sha256": "3d730dfab598cb1988595eb4c3ed2446fc44dc9351cbfffddd7849ebde50c9d2",
+      "normalized_sha256": "c377de5c7b48711bdc924f81d2da01afdaf52b16acf43a5560bf21bde3430ff3"
+    },
+    {
+      "path": "Lagrange.Core/Common/TongSignProvider.cs",
+      "upstream_sha256": null,
+      "overlay_sha256": "ac89f28ceea6ad5794868dcc1989c35579305c61830b805750cdd73079e22c7d",
+      "normalized_sha256": "34d481ae16bbe120a120057e5e17d36dde816e769aa6c36188ae788fb2c156b0"
+    },
+    {
+      "path": "Lagrange.Core/Common/TongTestAccess.cs",
+      "upstream_sha256": null,
+      "overlay_sha256": "6fd6918bdc166560ce6948c243ed846d6521bd85faec21b91890454403c1444a",
+      "normalized_sha256": "6fd6918bdc166560ce6948c243ed846d6521bd85faec21b91890454403c1444a"
+    },
+    {
+      "path": "Lagrange.Core/Internal/Context/EventContext.cs",
+      "upstream_sha256": "cb2196cc5688f4cc8a7de175250e33ceb204ee03f9d3b9d06225e466c70e93d9",
+      "overlay_sha256": "fe8a8726abc22b1872fcdf1e41e48bf47cf86d527b11dcf67088127648ff6253",
+      "normalized_sha256": "fe8a8726abc22b1872fcdf1e41e48bf47cf86d527b11dcf67088127648ff6253"
+    },
+    {
+      "path": "Lagrange.Core/Internal/Context/PacketContext.cs",
+      "upstream_sha256": "739fd7f666861db6ee6c058caa8e19b8d53ec67ad2e56abb2054e0b60ef8519d",
+      "overlay_sha256": "eb812eafc990c0560a167d2a7e076f8eb343f9a88b8c8f6df56f946474c6b1cb",
+      "normalized_sha256": "b72ea795f7484e45e63fc69a60a44628397575bc26755d6f5c0552dd06c4aa38"
+    },
+    {
+      "path": "Lagrange.Core/Internal/Context/PacketContext.Tong.cs",
+      "upstream_sha256": null,
+      "overlay_sha256": "77f8accf2d50bdb85cde25048580239c231212067877db090245d81c91e5df15",
+      "normalized_sha256": "c63e194a3c8ec61cf47e708a83d5f6c1b8a8867c13466018232f39fdba0bb29b"
+    },
+    {
+      "path": "Lagrange.Core/Internal/Context/SocketContext.cs",
+      "upstream_sha256": "e849e5dda9a7b0a1f388ca25e485218707a37175eb0cf66ad39bb852a035b610",
+      "overlay_sha256": "0dd27a938b0562e3e066db26a5218fbd06e70ca7bd902de586ace59fa0440362",
+      "normalized_sha256": "58221215a4510ab5fa9a786d914a838d335c35b7dd11bcd532ea958cdd1771c6"
+    },
+    {
+      "path": "Lagrange.Core/Internal/Context/TongLoginBridge.cs",
+      "upstream_sha256": null,
+      "overlay_sha256": "4e9bc0a8740dba955f1ed91155747ed6a2894008e0fca03da84a2a5ec737cb65",
+      "normalized_sha256": "4e9bc0a8740dba955f1ed91155747ed6a2894008e0fca03da84a2a5ec737cb65"
+    },
+    {
+      "path": "Lagrange.Core/Internal/Logic/WtExchangeLogic.cs",
+      "upstream_sha256": "05323f8995e4f5420ada58a668dd6fa1df84ceae37b24d739fcf7511806a2413",
+      "overlay_sha256": "52bbd2f9e14893d1a2991d52b538a203977e50f3e52333e4fae345bb7de6c631",
+      "normalized_sha256": "b0e51a9674680fb383ff47534d67168ddd3d1d578fd98883d8a8337fd61c26e7"
+    },
+    {
+      "path": "Lagrange.Core/Internal/Network/CallbackClientListener.cs",
+      "upstream_sha256": "c3ff794bcc969a572ea26e874969b5acd79f5de8208b1df967179564b2cf1c03",
+      "overlay_sha256": "356f8e0a7d421ea7d4d8494432a577dfa9a394a0e9b0115f0b02b53306143991",
+      "normalized_sha256": "e00d07a5e1342c6f2d88a931c621826fa2c071a62caf7894d4e2397a7511b4cf"
+    },
+    {
+      "path": "Lagrange.Core/Internal/Network/ClientListener.cs",
+      "upstream_sha256": "1954a018fe479edf2fea96dff70419cd68134e7c87769f1d17429951a30abc7c",
+      "overlay_sha256": "f5f186c10919926d0887207ddf7fa8be71303cd0206f0653a3dbe754e493371e",
+      "normalized_sha256": "deea8b31f35ea4dfb8ddbcff739755bfda7e8e36df6db77559f8469ee2f056a9"
+    },
+    {
+      "path": "Lagrange.Core/Internal/Network/ClientListener.SocketSession.cs",
+      "upstream_sha256": "437536c0aca310fdcda2d98a3ebf94c9308eecd5420f2ecef95978725e6d6b26",
+      "overlay_sha256": "2f62ae7aeb6c8ab0cfbc8fa284e171abe9d21d5a41bc94f08d0bb439ab805427",
+      "normalized_sha256": "c04ed34d266583dab06fab3f756bffd7aef81e23c71acf15e74adad1780ad5d4"
+    },
+    {
+      "path": "Lagrange.Core/Internal/Network/IClientListener.cs",
+      "upstream_sha256": "abbb0b94f2191ecc3e46287a45f5c47a4acceb908b2c3d7b73cb07520751b094",
+      "overlay_sha256": "7ac4c8f2c96ec4b713fa2885b29ae40e791fce8fca849cb3834d65336d29f48f",
+      "normalized_sha256": "05543319ca7cb9044b43069dda3e101c8ebdd58d8b836d5f7b524f84cc0fe8f6"
+    },
+    {
+      "path": "Lagrange.Core/Internal/Packets/Struct/ServicePacker.cs",
+      "upstream_sha256": "c2e1ec787119366f0ce994e431c6343bb7505fb63756e7e56884ca45e412d5e3",
+      "overlay_sha256": "c4f8d27327be20a054c280f248f222ec814153f42d6bda16ad8f929b46f2b8c6",
+      "normalized_sha256": "6d75f25eaa9cb18341fc869282edf92b4407b5a7b0706b8d52a3e191d82a2b50"
+    },
+    {
+      "path": "Lagrange.Milky/Configurations/LagrangeConfiguration.cs",
+      "upstream_sha256": "43bee43f7a5fd8cd2c2259522b8c7f126181ec853038e070f54ce7a0c0a54ce8",
+      "overlay_sha256": "be805e41729b8e459bc664ffc163baede8dbeace10b1ab40c1728c2e6713ca97",
+      "normalized_sha256": "be805e41729b8e459bc664ffc163baede8dbeace10b1ab40c1728c2e6713ca97"
+    },
+    {
+      "path": "Lagrange.Milky/Events/Converters/MessageReceiveConverter.cs",
+      "upstream_sha256": "bcd66798722b4ce6fefa272c3aa8c4b47f4abc70e46177d39e4e6fe5cfd9b095",
+      "overlay_sha256": "24b3c03ea7c313e57225ec77df78cb6fbcb2cc003e8db68e9ca748b335d4f5ed",
+      "normalized_sha256": "6b89642eb270bb0a08e2e0590f2b62c8a73cd6be0ed4bee8896e42bb3930a1f7"
+    },
+    {
+      "path": "Lagrange.Milky/Events/SSEEventHandler.cs",
+      "upstream_sha256": "758f1d5b30d917680c0fa0adfff6410df0308494128c088b0dcccb46d780126b",
+      "overlay_sha256": "77b003c5a483c83532992f19d9bd4b3794f7beecd4b1c3e1638aadab3a5b61d0",
+      "normalized_sha256": "e23d9a7c8d67e33d92bc3946e338294b713ec845d44c384dfcb333302dbaef3b"
+    },
+    {
+      "path": "Lagrange.Milky/Events/WebHookEventHandler.cs",
+      "upstream_sha256": "02ec1f8fe3e319ad7bb9fd9d6f97351f6dde66573d33eaf29c6555c65bc6fecb",
+      "overlay_sha256": "47a2cd854ee46af1f878729c48ec507517314592eb0036f7919deedb4662226b",
+      "normalized_sha256": "37579244c7087ae90bd504de6ffee6e37b5f000d6907b77c3bf645153ee09b9e"
+    },
+    {
+      "path": "Lagrange.Milky/Events/WebSocketEventHandler.cs",
+      "upstream_sha256": "1cd3c6b237de144bcbde93cc38484e536112db9cd436cb45d22d4bd390fdfcef",
+      "overlay_sha256": "03b7b5007872e3211797ff683d2fdd085c0bf6297124811fd1e2adb7dfcda5ca",
+      "normalized_sha256": "4444086ed2ceef512b414f81e5da8784921be5cfbdcde04a197c122f1cf42473"
+    },
+    {
+      "path": "Lagrange.Milky/Extensions/HostApplicationBuilderExtension.cs",
+      "upstream_sha256": "e4c02564f0a1f61d49cdd3ea54bf8555fee3f68e0bb2e8fb6da575168d46bd3e",
+      "overlay_sha256": "d226c3dea9ea925d421452d7f4c263771b41acefeae345aae9425cf5124a5afd",
+      "normalized_sha256": "d226c3dea9ea925d421452d7f4c263771b41acefeae345aae9425cf5124a5afd"
+    }
+  ],
+  "tong_sign_commit": "9361df21170f0a7f9beed1eebd7e2ecc59413972"
+}
