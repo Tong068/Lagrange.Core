@@ -99,7 +99,10 @@ internal class WtExchangeLogic : ILogic, IDisposable
             _timers[HeartBeatTag].Change(0, 2000);
         }
 
-        if (_context.Keystore.WLoginSigs is { D2.Length: not 0, A2.Length: not 0 })
+        // Tong.sign owns fresh in-memory signing state after a process restart. A local
+        // D2/A2 can never replace EasyLogin + its authenticated response + SDK init.
+        if (_context.Config.SignProvider is not TongSignProvider
+            && _context.Keystore.WLoginSigs is { D2.Length: not 0, A2.Length: not 0 })
         {
             _context.LogInfo(Tag, "Valid session detected, doing online task");
 
@@ -152,6 +155,8 @@ internal class WtExchangeLogic : ILogic, IDisposable
                     _context.EventInvoker.PostEvent(new BotLoginEvent(0, null));
                     _context.EventInvoker.PostEvent(new BotRefreshKeystoreEvent(_context.Keystore));
                     return await Online();
+                case NTLoginRetCode.LOGIN_ERROR_UNUSUAL_DEVICE when _context.Config.SignProvider is TongSignProvider:
+                    throw new NotSupportedException("TONG_EASY_LOGIN_DEVICE_CONFIRMATION_PROOF_UNSUPPORTED: stock decoder does not forward UnusualDeviceCheckSucceedSig; use an explicit fresh login");
                 case NTLoginRetCode.LOGIN_ERROR_UNUSUAL_DEVICE when result.UnusualSigs is { } sig:
                     _context.LogInfo(Tag, "Unusual device detected, waiting for confirmation");
 
@@ -166,6 +171,9 @@ internal class WtExchangeLogic : ILogic, IDisposable
                 default:
                     _context.LogError(Tag, "Login failed: {0} | Message: {1}", null, result.State, result.Tips);
                     _context.EventInvoker.PostEvent(new BotLoginEvent((int)result.State, result.Tips));
+                    // A rejected EasyLogin attempt cannot silently become QR/password
+                    // within the same signing flow. Keep tickets local for explicit recovery.
+                    if (_context.Config.SignProvider is TongSignProvider) return false;
                     break;
             }
         }

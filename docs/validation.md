@@ -2,6 +2,26 @@
 
 本仓库的自动检查区分以下范围，不能把合成回调当作 QQ 登录成功。
 
+## 首次镜像发布记录
+
+[CI #46459731992](https://github.com/Tong068/Lagrange.Core/actions/runs/46459731992) 全部通过，
+源码提交为 `6b321a51b73a3b5584c1b12f8f51e5ee385254a2`。
+Windows 本地构建、16 组适配检查、61 个 Core 测试通过；Ubuntu 24.04 上重复检查通过。
+linux/amd64 镜像内另通过包含启动入口检查的 18 组检查；缺少运行时令牌会拒绝启动。
+同一已测试镜像发布到 `ghcr.io/tong068/lagrange.milky` 的 `latest`、`master` 和提交标签。
+GHCR digest：`sha256:84acbde619d4ef2fc693815c4664d96ed169f911d75e3a2740ab0c2f17642571`。
+包关联本仓库，目前为 private。上述首轮版本不包含后续快捷登录扩展。
+
+## 普通 A1 快捷登录扩展
+
+适配代码和签名服务源码共同采用 Tong.sign 提交
+`8d26cb764f05c46561322b6f094018e4b3d7dcd6` 的 `easy` flow 和 `easy_login` 操作。
+该服务版本的离线 Windows Rust 54 个测试、Linux x64 55 个测试均通过；本地 .NET
+22 组离线检查和原 Core 61 个测试通过。Windows 本地 Rust HTTP 加 .NET 联调 25 组通过，
+Linux HTTP 演练生成三次真实算法签名并拒绝伪造安全响应。
+这些回调均为合成材料，真实 QQ 快捷登录仍未验证。
+后续还增加了 graceful logout 的 owner 释放断言；第二轮容器与发布结果在对应 CI 完成后记录。
+
 ## 离线算法与状态机
 
 签名算法和 LoginSigner 状态机属于独立 Tong.sign 仓库，其 Linux CI 已通过相应离线测试。
@@ -9,14 +29,15 @@
 
 ## HTTP 与 Lagrange 适配
 
-`tests/Tong.Adapter.Tests` 复用原有 16 组离线检查，包括真实 Milky source-generated JSON、
+`tests/Tong.Adapter.Tests` 复用原有 16 组离线检查，并添加普通快捷登录检查，包括真实 Milky source-generated JSON、
 明确的 QR/密码/验证码操作、实际 SsoPacker 字节层、签名失败阻断、安全请求不递归签名、
 派发/超时/迟到响应匹配、验证策略，以及 WebSocket/SSE/WebHook 临时消息过滤。
 原有 `Lagrange.Core.Test` 保留并在 CI 执行。
 
 容器检查在 `--network none` 下运行，测试引用的 Lagrange DLL 来自最终镜像。
-另执行两次真实入口启动：本地合成 HTTP fixture 验证生命周期创建请求、配置账号和 Bearer 认证，
-返回明确的 401 后检查进程拒绝继续登录；第二次启动使用新目录，保留且不读取旧合成 keystore。
+另执行三次真实入口启动：首次二维码、保留同 GUID/A1 的快捷登录，以及显式 fresh 归档后新登录。
+本地合成 HTTP fixture 验证生命周期创建请求、配置账号和 Bearer 认证，
+返回明确的 401 后检查进程拒绝继续登录，且不删除或覆盖旧合成 keystore。
 生产镜像不带 fixture 或测试程序，不能通过生产 HTTP 接口安装它们。
 容器使用真实命名卷、非 root 用户和只读根文件系统进行检查。
 

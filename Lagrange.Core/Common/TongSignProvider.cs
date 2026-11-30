@@ -60,8 +60,23 @@ public sealed class TongSignProvider : BotSignProvider, IDisposable
     {
         ValidateProfile();
         if (_contextId != null) throw new InvalidOperationException("TONG_EXPLICIT_RETRY_REQUIRED");
-        if (Context.Keystore.WLoginSigs.D2.Length != 0 || Context.Keystore.WLoginSigs.A1.Length != 0)
-            throw new NotSupportedException("TONG_CACHED_SESSION_OR_EASY_LOGIN_UNSUPPORTED");
+        if (Context.Keystore.WLoginSigs.A1.Length != 0)
+        {
+            // A1 and the cached QQ session remain local. Reauthenticate through a NEW
+            // LoginService SDK; an existing D2 never implies restored signing state.
+            long account = Context.Keystore.Uin;
+            if (account <= 0 || account > uint.MaxValue || (_configuredUin != 0 && _configuredUin != account))
+                throw new InvalidOperationException("TONG_CACHED_ACCOUNT_MISMATCH");
+            string uid = Context.Keystore.Uid;
+            if (!uid.StartsWith("u_", StringComparison.Ordinal) || uid.Length is < 3 or > 128
+                || uid.Any(c => !char.IsAsciiLetterOrDigit(c) && c is not '_' and not '-'))
+                throw new NotSupportedException("TONG_CACHED_NT_UID_REQUIRED");
+            await CreateAsync(new JsonObject { ["kind"] = "easy", ["uin"] = account },
+                new JsonObject { ["kind"] = "login_service" });
+            return;
+        }
+        if (Context.Keystore.WLoginSigs.D2.Length != 0 || Context.Keystore.WLoginSigs.A2.Length != 0)
+            throw new NotSupportedException("TONG_CACHED_SESSION_WITHOUT_A1_UNSUPPORTED");
         Context.Keystore.Uin = passwordLogin ? _configuredUin : 0;
         await CreateAsync(passwordLogin
             ? new JsonObject { ["kind"] = "password", ["uin"] = _configuredUin }

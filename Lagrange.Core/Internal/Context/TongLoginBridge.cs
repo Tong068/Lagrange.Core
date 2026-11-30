@@ -16,6 +16,7 @@ internal static class TongLoginBridge
         if (context.Config.SignProvider is not TongSignProvider) return;
         packet.TongOperation=input switch {
             KeyExchangeEventReq => "key_exchange",
+            EasyLoginEventReq => "easy_login",
             PasswordLoginEventReq r => r.Captcha==null ? "password" : "captcha_continue",
             NewDeviceLoginEventReq => "new_device",
             TransEmp31EventReq { UnusualSig:null } => "qr_fetch",
@@ -23,7 +24,8 @@ internal static class TongLoginBridge
             LoginEventReq { Cmd:LoginEventReq.Command.Tgtgt } when context.Config.Protocol==Protocols.Linux => "a1",
             _ => null
         };
-        // EasyLogin/Android SMS/unknown login flows remain explicit failures in PreparePacketAsync.
+        // Unusual EasyLogin requires an additional decoded confirmation proof that stock
+        // Lagrange does not forward. Android SMS/unknown login flows remain explicit failures.
     }
     internal static async Task CompleteAsync(BotContext context,BotSsoPacket request,ProtocolEvent response)
     {
@@ -37,6 +39,8 @@ internal static class TongLoginBridge
             TransEmp12EventResp => new() { ["kind"]="rejected" },
             PasswordLoginEventResp nt => NtResult(context,nt.State),
             NewDeviceLoginEventResp nd => NtResult(context,nd.State),
+            EasyLoginEventResp easy => easy.State == NTLoginRetCode.LOGIN_SUCCESS
+                ? NtResult(context,easy.State) : new() { ["kind"]="rejected" },
             LoginEventResp { RetCode:0 } login => WtSuccess(context,login),
             LoginEventResp => new() { ["kind"]="rejected" },
             _ => throw new NotSupportedException("TONG_UNMAPPED_LOGIN_RESPONSE")

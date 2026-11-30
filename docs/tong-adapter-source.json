@@ -22,8 +22,8 @@
     {
       "path": "Lagrange.Core/Common/TongSignProvider.cs",
       "upstream_sha256": null,
-      "overlay_sha256": "ac89f28ceea6ad5794868dcc1989c35579305c61830b805750cdd73079e22c7d",
-      "normalized_sha256": "34d481ae16bbe120a120057e5e17d36dde816e769aa6c36188ae788fb2c156b0"
+      "overlay_sha256": "9685e2cc7388e1ab1362dbb5d70f1c3b72189eb09bd8602ce195e624e31c04eb",
+      "normalized_sha256": "6183faec9cf3befc60306b30495de41b870e429bf8783af7afc5bc6931570f35"
     },
     {
       "path": "Lagrange.Core/Common/TongTestAccess.cs",
@@ -58,14 +58,14 @@
     {
       "path": "Lagrange.Core/Internal/Context/TongLoginBridge.cs",
       "upstream_sha256": null,
-      "overlay_sha256": "4e9bc0a8740dba955f1ed91155747ed6a2894008e0fca03da84a2a5ec737cb65",
-      "normalized_sha256": "4e9bc0a8740dba955f1ed91155747ed6a2894008e0fca03da84a2a5ec737cb65"
+      "overlay_sha256": "61a5469dea80f718c1ce927b305d46cc4233fe755b66504cd1b0d0f16768c019",
+      "normalized_sha256": "61a5469dea80f718c1ce927b305d46cc4233fe755b66504cd1b0d0f16768c019"
     },
     {
       "path": "Lagrange.Core/Internal/Logic/WtExchangeLogic.cs",
       "upstream_sha256": "05323f8995e4f5420ada58a668dd6fa1df84ceae37b24d739fcf7511806a2413",
-      "overlay_sha256": "52bbd2f9e14893d1a2991d52b538a203977e50f3e52333e4fae345bb7de6c631",
-      "normalized_sha256": "b0e51a9674680fb383ff47534d67168ddd3d1d578fd98883d8a8337fd61c26e7"
+      "overlay_sha256": "4f6f20ff3d5ac5052ae187421b9b857cd4dc51e2535be2a8fee47a6c4d87e59b",
+      "normalized_sha256": "3f677ace9b50ed6da57755e634826886304c1e6d40decbfb5e567e7b4c45f99d"
     },
     {
       "path": "Lagrange.Core/Internal/Network/CallbackClientListener.cs",
@@ -134,5 +134,17 @@
       "normalized_sha256": "d226c3dea9ea925d421452d7f4c263771b41acefeae345aae9425cf5124a5afd"
     }
   ],
-  "tong_sign_commit": "9361df21170f0a7f9beed1eebd7e2ecc59413972"
+  "tong_sign_commit": "8d26cb764f05c46561322b6f094018e4b3d7dcd6",
+  "adapter_baseline_commit": "9361df21170f0a7f9beed1eebd7e2ecc59413972",
+  "extensions": [
+    {
+      "name": "easy-login",
+      "files": [
+        "Lagrange.Core/Common/TongSignProvider.cs",
+        "Lagrange.Core/Internal/Context/TongLoginBridge.cs",
+        "Lagrange.Core/Internal/Logic/WtExchangeLogic.cs"
+      ],
+      "documentation": "docs/easy-login.md"
+    }
+  ]
 }

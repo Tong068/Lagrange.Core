@@ -30,6 +30,7 @@ static async Task WaitFor(Func<bool> condition)
 int count=0;
 if (args is ["--container-smoke"]) count += await ContainerSmokeChecks.RunAsync();
 count += await MilkyMessageChecks.RunAsync();
+count += await EasyLoginChecks.RunAsync(args.Length == 2 ? args[0] : null, args.Length == 2 ? args[1] : null);
 // Actual Milky source-generated JSON contract, not a hand-written equivalent DTO.
 var wire=new SecSignRequest { Uin=123456789,Command="wtlogin.trans_emp",Sequence=int.MaxValue,Body="00ff",Guid="0123456789abcdef0123456789abcdef",Qua=TongSignProvider.Qua54395 };
 var serialized=JsonNode.Parse(Serializer.JsonSerialize(wire))!.AsObject();

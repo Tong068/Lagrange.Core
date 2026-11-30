@@ -12,6 +12,11 @@
 
 先启动 Tong.sign，取得其 `/api/` 地址和服务访问令牌。以下变量仅设置在你自己的服务器：
 
+**快捷登录需要同时更新 Tong.sign 和本镜像。** 签名服务最早需
+`8d26cb764f05c46561322b6f094018e4b3d7dcd6`（或更新的通过 CI 的镜像），
+支持 `easy` flow / `easy_login` 操作。旧版本会返回 HTTP 400、业务码 1001、
+`JSON_INVALID`，不会自动切换到其他登录方式。
+
 ```bash
 export TONG_SIGN_URL='https://sign.example.com/api/' # 改成你的签名 API，保留 /api/
 export TONG_ACCESS_TOKEN='替换为签名服务的同一访问令牌'
@@ -21,8 +26,8 @@ export QQ_UIN='123456789' # 改成你的账号；普通二维码登录也允许�
 
 `TONG_ACCESS_TOKEN` 与签名服务器完全一致，支持 **4–256 个不含空格的可打印 ASCII 字符**。
 `MILKY_ACCESS_TOKEN` 用于访问 Milky 的 HTTP/WebSocket API，与签名服务令牌分别配置。
-令牌通过环境变量注入，不写入镜像或默认配置文件。GHCR 拉取认证则是第三种独立认证：
-若拉取提示 `denied`，先执行 `docker login ghcr.io`，使用有此包读取权限的 GitHub 用户名与
+令牌通过环境变量注入，不写入镜像或默认配置文件。GHCR 包目前是私有的，首次拉取前
+执行 `docker login ghcr.io`，使用有此包读取权限的 GitHub 用户名与
 带 `read:packages` 权限的 PAT；不要把上述 API token 当作 GitHub PAT。
 
 ```bash
@@ -52,9 +57,13 @@ docker run -d \
 docker logs -f --tail 100 lagrange-milky
 ```
 
-默认进行二维码登录，二维码及验证提示显示在日志中。按照本次提示扫码、确认；遇到验证码时，
+首次启动、尚无本地票据时进行二维码登录，二维码及验证提示显示在日志中。按照本次提示扫码、确认；遇到验证码时，
 在浏览器打开本次日志中的链接完成交互。按 Ctrl+C 只退出 `docker logs`，容器继续运行。
 日志可能包含二维码和验证链接，不要公开完整日志。
+
+后续启动若保存了 A1 和有效账号、NT UID，会自动走普通 EasyLogin 快捷登录。
+配置账号非零时必须与缓存账号一致。签名服务每次仍创建新的 SDK 状态，执行密钥交换和 EasyLogin，
+成功后初始化账号 SDK 并重新认证安全 token；不会导入旧签名 token/cache，也不会仅凭 D2 宣布在线。
 
 账号密码登录是可选的：启动命令增加 `-e Lagrange__Login__Password`，
 并先在宿主机设置同名环境变量。QQ 密码只交给 Lagrange，不配置到 Tong.sign。
@@ -79,11 +88,21 @@ HTTP 服务在登录完成后启动；等待扫码时端口尚未就绪不代表
 | 路径 | 内容 |
 | --- | --- |
 | `/data/appsettings.json` | 首次启动从镜像复制的公共配置，之后保留；环境变量优先 |
-| `/data/sessions/login.XXXXXXXXXX/` | 本次登录的配置副本、keystore 和二维码 |
+| `/data/session/` | 当前登录的配置副本、keystore 和二维码；重启时复用本地 QQ 票据 |
+| `/data/sessions/previous.XXXXXXXXXX/session/` | 显式 fresh 登录归档的历史会话 |
 | `lagrange-milky-data` | 保存上述文件的 Docker 命名卷 |
 
-当前启动策略是每次创建新的登录目录，历史文件保留在命名卷中，由管理员按需要备份或清理。
-入口脚本不载入或删除上次的 keystore，也不把旧签名 owner/token/cache 当作已恢复。
+默认 `LAGRANGE_LOGIN_MODE=resume`，保留当前目录并让 provider 校验本地票据。
+只有 D2/A2、缺 A1，缓存账号不符，或缺 NT UID 时明确失败；EasyLogin 被拒绝或要求尚未接通的
+异常设备确认时也不会自动把同一签名 flow 改成二维码或密码。
+
+需要重新扫码时，在创建容器的命令中增加 **`-e LAGRANGE_LOGIN_MODE=fresh`**。
+入口会先把当前目录整体归档，再建立新的 `/data/session`；历史票据不删除。
+这个环境变量每次启动都会生效；新登录成功后，可用同一命名卷重新创建容器、去掉该变量，恢复默认快捷登录。
+从早期“每次随机目录”的镜像升级时不会自动猜选历史账号；若要复用旧票据，
+先由管理员核对账号和设备，把对应历史目录的配置及 `.ks` 文件放入新卷的
+`/data/session`。否则重新登录一次；旧卷保持不变。
+
 在文件中自定义配置时编辑 `/data/appsettings.json`，下一次启动会复制其当前内容；
 不要把 `TongLifecycle` 关闭后继续使用 Tong.sign 地址。
 
