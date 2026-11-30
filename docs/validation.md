@@ -20,7 +20,18 @@ GHCR digest：`sha256:84acbde619d4ef2fc693815c4664d96ed169f911d75e3a2740ab0c2f17
 22 组离线检查和原 Core 61 个测试通过。Windows 本地 Rust HTTP 加 .NET 联调 25 组通过，
 Linux HTTP 演练生成三次真实算法签名并拒绝伪造安全响应。
 这些回调均为合成材料，真实 QQ 快捷登录仍未验证。
-后续还增加了 graceful logout 的 owner 释放断言；第二轮容器与发布结果在对应 CI 完成后记录。
+后续还增加了 graceful logout 的 owner 释放断言。
+
+[CI #46467319106](https://github.com/Tong068/Lagrange.Core/actions/runs/46467319106)
+在提交 `9911c79fb3c1d1ca92c5634865f4f7a9f3fcb193` 上通过：
+Core 61 个测试、适配离线 23 组、最终 linux/amd64 容器内 26 组检查。
+镜像发布到 `ghcr.io/tong068/lagrange.milky` 的 `latest`、`master`、
+`sha-9911c79fb3c1d1ca92c5634865f4f7a9f3fcb193`，
+digest 为 `sha256:431cbefec1a26b88f7b1816d8ce4d62aa055025d35ebae3e2e8fb63c65f92029`。
+本次通过 `workflow_dispatch` 运行；工作流同时配置 master push 自动构建。
+配套 [Tong.sign CI #46465925815](https://github.com/Tong068/Tong.sign/actions/runs/46465925815)
+也已通过并发布 `8d26cb7` 的 `latest`，digest 为
+`sha256:30be897b0492b3806513192a862ce8de4b9c2849ebd3dbf4b37d0e722f7d277c`。
 
 ## 离线算法与状态机
 
