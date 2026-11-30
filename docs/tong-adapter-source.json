@@ -98,6 +98,12 @@
       "normalized_sha256": "6d75f25eaa9cb18341fc869282edf92b4407b5a7b0706b8d52a3e191d82a2b50"
     },
     {
+      "path": "Lagrange.Core/Internal/Services/Login/NTLoginCommon.cs",
+      "upstream_sha256": "12649e85485f27282c9541348ea0ec16dc7e8c47f8204b151f886ffe40aea312",
+      "overlay_sha256": "dfd0928b4244e433acc8b4b0e56757734023f52c9e9510d0f0d7955e2dde6e0c",
+      "normalized_sha256": "fd3acf42e5e177c8912a957f275a8c41b7bd71adf79b6b62eafdbd16d4b3f1d9"
+    },
+    {
       "path": "Lagrange.Milky/Configurations/LagrangeConfiguration.cs",
       "upstream_sha256": "43bee43f7a5fd8cd2c2259522b8c7f126181ec853038e070f54ce7a0c0a54ce8",
       "overlay_sha256": "be805e41729b8e459bc664ffc163baede8dbeace10b1ab40c1728c2e6713ca97",

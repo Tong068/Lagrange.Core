@@ -9,7 +9,7 @@ namespace Lagrange.Core.Internal.Services.Login;
 internal static class NTLoginCommon
 {
     private const string Tag = nameof(NTLoginCommon);
-    
+
     public static ReadOnlyMemory<byte> Encode<T>(BotContext context, T body) where T : IProtoSerializable<T>
     {
         if (context.Keystore.State.KeyExchangeSession is not { } session)
@@ -28,7 +28,7 @@ internal static class NTLoginCommon
 
         return ProtoHelper.Serialize(forward);
     }
-    
+
     public static ReadOnlyMemory<byte> EncodeAndroid<T>(BotContext context, T body) where T : IProtoSerializable<T>
     {
         if (context.Keystore.State.KeyExchangeSession is not { } session)
@@ -59,23 +59,25 @@ internal static class NTLoginCommon
             context.LogError(Tag, "Key exchange session is not initialized.");
             throw new InvalidOperationException("Key exchange session is not initialized.");
         }
-        
+
         var forward = ProtoHelper.Deserialize<NTLoginForwardRequest>(payload.Span);
         var buffer = AesGcmProvider.Decrypt(forward.Buffer, session.SessionKey);
 
         var login = ProtoHelper.Deserialize<Packets.Login.NTLoginCommon>(buffer);
-        if (login.Head.ErrorInfo.ErrCode != 0)
+        if (login.Head is null) throw new InvalidDataException("NT login response is missing its head");
+        // Successful QQ replies may omit ErrorInfo entirely.
+        if (login.Head.ErrorInfo is { ErrCode: not 0 } error)
         {
-            info = login.Head.ErrorInfo;
+            info = error;
             resp = ProtoHelper.Deserialize<T>(login.Body.Span);
-            return (NTLoginRetCode)login.Head.ErrorInfo.ErrCode;
+            return (NTLoginRetCode)error.ErrCode;
         }
 
         info = null;
         resp = ProtoHelper.Deserialize<T>(login.Body.Span);
         return NTLoginRetCode.LOGIN_SUCCESS;
     }
-    
+
     public static NTLoginRetCode DecodeAndroid<T>(BotContext context, ReadOnlyMemory<byte> payload, out NTLoginHead? head, out T resp) where T : IProtoSerializable<T>
     {
         if (context.Keystore.State.KeyExchangeSession is not { } session)
@@ -83,13 +85,13 @@ internal static class NTLoginCommon
             context.LogError(Tag, "Key exchange session is not initialized.");
             throw new InvalidOperationException("Key exchange session is not initialized.");
         }
-        
+
         var forward = ProtoHelper.Deserialize<NTLoginForwardRequest>(payload.Span);
         var buffer = AesGcmProvider.Decrypt(forward.SecBuffer, session.SessionKey);
         var login = ProtoHelper.Deserialize<NTLoginAndroidCommon>(buffer).Common;
 
         if (login.Head.Cookie != null) context.Keystore.State.Cookie = login.Head.Cookie.CookieContent;
-        
+
         if (login.Head.ErrorInfo.ErrCode != 0)
         {
             head = login.Head;
@@ -101,7 +103,7 @@ internal static class NTLoginCommon
         resp = ProtoHelper.Deserialize<T>(login.Body.Span);
         return NTLoginRetCode.LOGIN_SUCCESS;
     }
-    
+
     private static Packets.Login.NTLoginCommon BuildCommon<T>(BotContext context, T body) where T : IProtoSerializable<T> => new()
     {
         Head = new NTLoginHead
@@ -133,11 +135,11 @@ internal static class NTLoginCommon
         },
         Body = ProtoHelper.Serialize(body)
     };
-    
+
     public static void SaveTicket(BotContext context, NTLoginTickets tickets)
     {
         var sigs = context.Keystore.WLoginSigs;
-        
+
         sigs.A1 = tickets.A1;
         sigs.A2 = tickets.A2;
         sigs.D2 = tickets.D2;

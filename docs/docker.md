@@ -37,7 +37,7 @@ docker run -d \
   --restart unless-stopped \
   --init \
   --stop-timeout 30 \
-  -p 127.0.0.1:3000:3000 \
+  -p 127.0.0.1:5200:3000 \
   -v lagrange-milky-data:/data \
   -e "Lagrange__Login__Uin=${QQ_UIN:?Set QQ_UIN first}" \
   -e "Lagrange__Protocol__Signer__BaseUrl=${TONG_SIGN_URL:?Set TONG_SIGN_URL first}" \
@@ -48,7 +48,7 @@ docker run -d \
 
 不需要克隆源码或另外创建 JSON 文件。镜像已设置 Linux 平台、完整 54395 profile、
 `TongLifecycle=true`、关闭 stock 自动重连/重登，以及容器内监听 `*:3000`。
-宿主机默认仅开放 `127.0.0.1:3000`；机器人在其他机器上时按需要改成 `-p 3000:3000`。
+宿主机默认仅开放 `127.0.0.1:5200`；机器人在其他机器上时按需要改成 `-p 5200:3000`。
 不要同时运行两个相同账号的登录实例。
 
 ## 登录和使用
@@ -72,13 +72,13 @@ docker logs -f --tail 100 lagrange-milky
 登录成功后再连接业务 API：
 
 ```bash
-curl --fail-with-body http://127.0.0.1:3000/api/get_login_info \
+curl --fail-with-body http://127.0.0.1:5200/api/get_login_info \
   -H "Authorization: Bearer $MILKY_ACCESS_TOKEN" \
   -H 'Content-Type: application/json' \
   --data '{}'
 ```
 
-HTTP API 地址为 `http://服务器地址:3000/api/...`，WebSocket 为 `ws://服务器地址:3000/event`，
+HTTP API 地址为 `http://服务器地址:5200/api/...`，WebSocket 为 `ws://服务器地址:5200/event`，
 携带 Milky 的 Bearer 令牌。`GET /` 返回 404 是正常结果：Milky 没有网页首页。
 HTTP 服务在登录完成后启动；等待扫码时端口尚未就绪不代表容器启动失败。
 不配置依赖 QQ 在线状态的 Docker 自动重启探针，以免扫码期间重复创建登录实例。

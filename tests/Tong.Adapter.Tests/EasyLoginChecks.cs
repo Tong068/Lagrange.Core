@@ -173,7 +173,13 @@ internal static class EasyLoginChecks
         await provider.DispatchedAsync(packet);
         var response = new LoginWire
         {
-            Head = new NTLoginHead { ErrorInfo = new NTLoginErrorInfo { ErrCode = (ulong)state } },
+            // Real success replies omit ErrorInfo; decoding them must still save A1/D2.
+            Head = new NTLoginHead
+            {
+                ErrorInfo = state == NTLoginRetCode.LOGIN_SUCCESS
+                    ? null!
+                    : new NTLoginErrorInfo { ErrCode = (ulong)state }
+            },
             Body = ProtoHelper.Serialize(new NTLoginEasyLoginRspBody {
                 Tickets = new NTLoginTickets { A1 = [9, 10], A2 = [11], D2 = [12], D2Key = new byte[16] },
                 SecProtect = new NTLoginSecProtect { UnusualDeviceCheckSig = [77] } })
