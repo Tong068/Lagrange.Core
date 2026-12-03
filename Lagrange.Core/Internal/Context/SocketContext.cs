@@ -16,17 +16,20 @@ internal class SocketContext : IClientListener, IDisposable
     public bool Connected => _client.Connected;
     internal ulong Generation { get; private set; }
     private readonly SemaphoreSlim _tongSend = new(1, 1);
-    internal async Task<int> SendTongFrame(ReadOnlyMemory<byte> bytes, ulong generation)
+    internal async Task<int> SendTongFrame(ReadOnlyMemory<byte> bytes, ulong generation, Func<bool>? bindingValid = null, CancellationToken ct = default)
     {
-        await _tongSend.WaitAsync();
+        await _tongSend.WaitAsync(ct);
         int sent = 0;
         try
         {
-            if (!Connected || Generation != generation) throw new IOException("TONG_CONNECTION_CHANGED");
+            if (!Connected || Generation != generation || bindingValid?.Invoke() == false) throw new IOException("TONG_CONNECTION_CHANGED");
             while (sent < bytes.Length)
             {
+                if (!Connected || Generation != generation || bindingValid?.Invoke() == false)
+                { Disconnect(); throw new IOException("TONG_CONNECTION_CHANGED_OUTCOME_UNKNOWN"); }
                 int n;
-                try { n = await _client.Send(bytes[sent..]); }
+                try { n = await _client.Send(bytes[sent..], cancellationToken: ct); }
+                catch (OperationCanceledException) { Disconnect(); throw; }
                 catch { Disconnect(); return sent; }
                 if (n <= 0) { Disconnect(); return sent; }
                 sent += n;
@@ -57,6 +60,11 @@ internal class SocketContext : IClientListener, IDisposable
     public void OnDisconnect()
     {
         if (_config.SignProvider is TongSignProvider) _context.PacketContext.TongDisconnected(Generation);
+        if (_config.SignProvider is TongMacSignProvider mac)
+        {
+            _context.PacketContext.RetireMacPending(Generation);
+            mac.Disconnected();
+        }
     }
 
     public void OnSocketError(Exception e, ReadOnlyMemory<byte> data)
@@ -64,17 +72,18 @@ internal class SocketContext : IClientListener, IDisposable
         
     }
     
-    public async Task<bool> Connect()
+    public async Task<bool> Connect(CancellationToken ct = default)
     {
         if (_client.Connected) return true;
         
-        var servers = await ResolveDns();
-        if (_config.GetOptimumServer) await SortServers(servers);
-        bool connected = await _client.Connect(servers[0]);
+        var servers = await ResolveDns(ct);
+        if (_config.GetOptimumServer) await SortServers(servers, ct);
+        bool connected = await _client.Connect(servers[0], ct);
         
         if (connected)
         {
             Generation = _client.ConnectionGeneration;
+            if (_config.SignProvider is TongMacSignProvider) _context.PacketContext.MacConnectionChanged();
             if (_config.SignProvider is TongSignProvider tong)
             {
                 try { await tong.ConnectedAsync(Generation); }
@@ -91,14 +100,14 @@ internal class SocketContext : IClientListener, IDisposable
     
     public ValueTask<int> Send(ReadOnlyMemory<byte> packet) => _client.Send(packet);
     
-    private async Task SortServers(string[] servers)
+    private async Task SortServers(string[] servers, CancellationToken ct)
     {
         using var ping = new Ping();
         var sorted = new List<(long, string)>(servers.Length);
         
         foreach (var server in servers)
         {
-            var latency = await ping.SendPingAsync(server, 1000);
+            var latency = await ping.SendPingAsync(server, 1000).WaitAsync(ct);
             if (latency.Status == IPStatus.Success)
             {
                 sorted.Add((latency.RoundtripTime, server));
@@ -110,10 +119,10 @@ internal class SocketContext : IClientListener, IDisposable
         for (int i = 0; i < sorted.Count; i++) servers[i] = sorted[i].Item2;
     }
     
-    private async Task<string[]> ResolveDns()
+    private async Task<string[]> ResolveDns(CancellationToken ct)
     {
         string host = _config.UseIPv6Network ? "msfwifiv6.3g.qq.com" : "msfwifi.3g.qq.com";
-        var entry = await Dns.GetHostEntryAsync(host, _config.UseIPv6Network ? AddressFamily.InterNetworkV6 : AddressFamily.InterNetwork);
+        var entry = await Dns.GetHostEntryAsync(host, _config.UseIPv6Network ? AddressFamily.InterNetworkV6 : AddressFamily.InterNetwork, ct);
         var result = new string[entry.AddressList.Length];
 
         for (int i = 0; i < entry.AddressList.Length; i++) result[i] = entry.AddressList[i].ToString();

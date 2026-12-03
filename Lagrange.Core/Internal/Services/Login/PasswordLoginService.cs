@@ -61,6 +61,11 @@ internal class PasswordLoginService : BaseService<PasswordLoginEventReq, Passwor
                 IframeSid = value.Item3
             } : null
         };
+        if (context.Config.SignProvider is TongMacSignProvider)
+        {
+            CryptographicOperations.ZeroMemory(context.Keystore.State.MacPasswordA1);
+            context.Keystore.State.MacPasswordA1 = reqBody.A1.ToArray();
+        }
         
         return new ValueTask<ReadOnlyMemory<byte>>(NTLoginCommon.Encode(context, reqBody));
     }
@@ -68,11 +73,16 @@ internal class PasswordLoginService : BaseService<PasswordLoginEventReq, Passwor
     protected override ValueTask<PasswordLoginEventResp> Parse(ReadOnlyMemory<byte> input, BotContext context)
     {
         var state = NTLoginCommon.Decode<NTLoginPasswordLoginRspBody>(context, input, out var info, out var resp);
-        if (state == NTLoginRetCode.LOGIN_SUCCESS) NTLoginCommon.SaveTicket(context, resp.Tickets);
+        if (state == NTLoginRetCode.LOGIN_SUCCESS)
+        {
+            NTLoginCommon.SaveMacAccount(context, resp.Account);
+            NTLoginCommon.SaveTicket(context, resp.Tickets);
+        }
         
         return new ValueTask<PasswordLoginEventResp>(state switch
         {
             NTLoginRetCode.LOGIN_SUCCESS => new PasswordLoginEventResp(state, null, null),
+            NTLoginRetCode.LOGIN_ERROR_UNUSUAL_DEVICE => new PasswordLoginEventResp(state, null, null, resp.SecProtect.UnusualDeviceCheckSig),
             NTLoginRetCode.LOGIN_ERROR_PROOF_WATER => new PasswordLoginEventResp(state, null, resp.SecCheck.IframeUrl),
             _ when info is not null => new PasswordLoginEventResp(state, (info.StrTipsTitle, info.StrTipsContent), info.StrJumpUrl),
             _ => new PasswordLoginEventResp(state, null, null)

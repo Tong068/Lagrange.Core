@@ -31,7 +31,23 @@ public static class HostApplicationBuilderExtension
             ?? throw new Exception("Failed to load 'Lagrange' configuration");
         builder.Services.AddSingleton(configuration);
 
-        if (configuration.Protocol.Signer.TongLifecycle)
+        if (configuration.Protocol.Signer.TongMacSdk)
+        {
+            if (configuration.Protocol.Signer.TongLifecycle || configuration.Protocol.Platform != Platform.MacOS
+                || configuration.Protocol.Signer.ProxyUrl != null)
+                throw new NotSupportedException("TONG_MAC_CONFIGURATION_MISMATCH");
+            var profile = configuration.Protocol.AppInfo ?? TongMacProfile.AppInfo;
+            TongMacProfile.Validate(Protocols.MacOs, profile);
+            builder.Services.AddSingleton<BotSignProvider>(sp =>
+            {
+                string root = sp.GetRequiredService<IHostEnvironment>().ContentRootPath;
+                bool exists = File.Exists(Path.Combine(root, $"{configuration.Login.Uin}.ks"));
+                return new TongMacSignProvider(configuration.Protocol.Signer.BaseUrl, configuration.Protocol.Signer.Token,
+                    configuration.Protocol.Signer.DeviceId ?? throw new InvalidOperationException("TONG_MAC_DEVICE_ID_REQUIRED"),
+                    configuration.Login.Uin, newDevice: !exists);
+            });
+        }
+        else if (configuration.Protocol.Signer.TongLifecycle)
         {
             if (configuration.Protocol.Signer.ProxyUrl != null) throw new NotSupportedException("Tong.sign local bridge does not use ProxyUrl");
             builder.Services.AddSingleton<BotSignProvider>(new TongSignProvider(configuration.Protocol.Signer.NormalizedBaseUrl,
@@ -54,13 +70,18 @@ public static class HostApplicationBuilderExtension
             };
 
             string ksPath = Path.Combine(environment.ContentRootPath, $"{configuration.Login.Uin}.ks");
+            if (configuration.Protocol.Signer.TongMacSdk && File.Exists(ksPath) && !OperatingSystem.IsWindows()
+                && (File.GetUnixFileMode(ksPath) & (UnixFileMode.GroupRead | UnixFileMode.GroupWrite | UnixFileMode.GroupExecute
+                    | UnixFileMode.OtherRead | UnixFileMode.OtherWrite | UnixFileMode.OtherExecute)) != 0)
+                throw new InvalidOperationException("TONG_MAC_CACHE_PERMISSIONS: set the existing cache to mode 0600 before starting");
             var ks = File.Exists(ksPath)
                 ? Serializer.JsonDeserialize<BotKeystore>(File.ReadAllText(ksPath))
                     ?? throw new Exception("Failed to deserialize BotKeystore")
                 : BotKeystore.CreateEmpty();
 
             var appInfo = configuration.Protocol.AppInfo
-                ?? (configuration.Protocol.Signer.TongLifecycle ? TongSignProvider.Profile54395
+                ?? (configuration.Protocol.Signer.TongMacSdk ? TongMacProfile.AppInfo
+                    : configuration.Protocol.Signer.TongLifecycle ? TongSignProvider.Profile54395
                     : BotAppInfo.ProtocolToAppInfo[(Protocols)configuration.Protocol.Platform]);
 
             return BotFactory.Create(config, ks, appInfo);

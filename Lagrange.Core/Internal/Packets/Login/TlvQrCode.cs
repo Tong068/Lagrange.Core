@@ -123,8 +123,8 @@ internal ref struct TlvQrCode : IDisposable
     {
         WriteTlv(0x1D);
         
-        _writer.Write((byte)1u);
-        _writer.Write(_appInfo.SdkInfo.MiscBitMap);
+        _writer.Write(_appInfo.QrCodeTlvVersion);
+        _writer.Write(_appInfo.QrCodeMiscBitMap ?? _appInfo.SdkInfo.MiscBitMap);
         _writer.Write(0u);
         _writer.Write((byte)0);
         

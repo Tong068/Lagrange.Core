@@ -12,7 +12,21 @@ internal interface INTLoginEventResp
 
 internal class EasyLoginEventReq : ProtocolEvent;
 
-internal class UnusualEasyLoginEventReq : ProtocolEvent;
+internal class UnusualEasyLoginEventReq(byte[]? proof = null) : ProtocolEvent
+{
+    public byte[]? Proof { get; } = proof;
+}
+
+internal class UnusualPasswordLoginEventReq(byte[] proof) : ProtocolEvent
+{
+    public byte[] Proof { get; } = proof;
+}
+
+internal class UnusualPasswordLoginEventResp(NTLoginRetCode state, (string, string)? tips) : ProtocolEvent
+{
+    public NTLoginRetCode State { get; } = state;
+    public (string, string) Tips { get; } = tips ?? (string.Empty, string.Empty);
+}
 
 internal class NewDeviceLoginEventReq(byte[] sig) : ProtocolEvent
 {
@@ -30,8 +44,9 @@ internal class PasswordLoginEventReq(string password, (string, string, string)? 
     public (string, string, string)? Captcha { get; } = captcha;
 }
 
-internal class PasswordLoginEventResp(NTLoginRetCode state, (string, string)? tips, string? jumpingUrl) : ProtocolEvent, INTLoginEventResp
+internal class PasswordLoginEventResp(NTLoginRetCode state, (string, string)? tips, string? jumpingUrl, byte[]? unusualSigs = null) : ProtocolEvent, INTLoginEventResp
 {
+    public byte[]? UnusualSigs { get; } = unusualSigs;
     public NTLoginRetCode State { get; } = state;
 
     public (string, string) Tips { get; } = tips ?? (string.Empty, string.Empty);

@@ -38,6 +38,7 @@ internal partial class PacketContext
     public ValueTask<BotSsoPacket> SendPacket(BotSsoPacket packet, ServiceAttribute options)
     {
         if (SignProvider is TongSignProvider tong) return new ValueTask<BotSsoPacket>(SendTongPacket(packet, options, tong));
+        if (SignProvider is TongMacSignProvider mac) return new ValueTask<BotSsoPacket>(SendMacPacket(packet, options, mac));
         var tcs = new SsoPacketValueTaskSource();
         _pendingTasks.TryAdd(packet.Sequence, tcs);
 
@@ -102,10 +103,11 @@ internal partial class PacketContext
 
     public void DispatchPacket(ReadOnlySpan<byte> buffer, ulong connectionGeneration = 0)
     {
-        if (SignProvider is TongSignProvider && connectionGeneration != _context.SocketContext.Generation) return;
+        if (SignProvider is TongSignProvider or TongMacSignProvider && connectionGeneration != _context.SocketContext.Generation) return;
         var service = _servicePacker.Parse(buffer);
         var sso = _ssoPacker.Parse(service);
         if (SignProvider is TongSignProvider && DispatchTong(sso, connectionGeneration)) return;
+        if (SignProvider is TongMacSignProvider && DispatchMac(sso, connectionGeneration)) return;
 
         if (_pendingTasks.TryRemove(sso.Sequence, out var tcs))
         {

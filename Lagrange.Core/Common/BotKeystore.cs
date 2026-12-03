@@ -25,6 +25,10 @@ public class BotKeystore
     public string Qimei { get; set; } = string.Empty;
     public string DeviceName { get; set; } = string.Empty;
 
+    // Public SDK identity binding only. QQ tickets stay in this local keystore.
+    public string? TongMacDeviceId { get; set; }
+    public string? TongMacProfile { get; set; }
+
     public static BotKeystore CreateEmpty()
     {
         var guid = new byte[16];
@@ -94,6 +98,8 @@ public class WLoginSigs
 
 internal class State
 {
+    // Only the current password attempt; never part of persisted QQ tickets.
+    internal byte[] MacPasswordA1 { get; set; } = [];
     public byte[]? Tlv104 { get; set; }
     
     public byte[]? Tlv547 { get; set; }

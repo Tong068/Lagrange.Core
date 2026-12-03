@@ -42,6 +42,8 @@ internal class WtExchangeLogic : ILogic, IDisposable
     private TaskCompletionSource<string>? _smsSource;
 
     private HttpClient? _client;
+    private bool _unusualPassword;
+    private readonly SemaphoreSlim _loginLane = new(1, 1);
     private readonly SemaphoreSlim _tongPoll = new(1, 1);
 
     public WtExchangeLogic(BotContext context)
@@ -73,11 +75,39 @@ internal class WtExchangeLogic : ILogic, IDisposable
 
     public async Task<bool> Login(long uin, string? password, CancellationToken token)
     {
-        try { return await LoginCore(uin, password, token); }
+        if (!await _loginLane.WaitAsync(0, token)) throw new InvalidOperationException("LOGIN_ALREADY_RUNNING");
+        _unusualPassword = false;
+        bool success = false;
+        try
+        {
+            success = await LoginCore(uin, password, token);
+            if (success && _context.Config.SignProvider is TongMacSignProvider mac) mac.LoginCompleted();
+            return success;
+        }
         catch (OperationCanceledException)
         {
             if (_context.Config.SignProvider is TongSignProvider tong) await tong.CancelAsync();
             throw;
+        }
+        catch (LagrangeException e) when (_context.Config.SignProvider is TongMacSignProvider
+            && token.IsCancellationRequested && e.GetBaseException() is OperationCanceledException)
+        {
+            // EventContext preserves its historical exception wrapper. The
+            // public Mac login task still needs normal cancellation semantics.
+            throw new OperationCanceledException("Mac login cancelled", e, token);
+        }
+        finally
+        {
+            if (!success && _context.Config.SignProvider is TongMacSignProvider)
+            {
+                _timers[QueryStateTag].Change(Timeout.Infinite, Timeout.Infinite);
+                _timers[HeartBeatTag].Change(Timeout.Infinite, Timeout.Infinite);
+                if (_timers.TryGetValue(NewDeviceTag, out var newDeviceTimer)) newDeviceTimer.Change(Timeout.Infinite, Timeout.Infinite);
+                _context.SocketContext.Disconnect();
+            }
+            System.Security.Cryptography.CryptographicOperations.ZeroMemory(_context.Keystore.State.MacPasswordA1);
+            _context.Keystore.State.MacPasswordA1 = [];
+            _loginLane.Release();
         }
     }
     private async Task<bool> LoginCore(long uin, string? password, CancellationToken token)
@@ -85,8 +115,10 @@ internal class WtExchangeLogic : ILogic, IDisposable
         _token = token;
         if (_context.Config.SignProvider is TongSignProvider tong)
             await tong.StartLoginAsync(!string.IsNullOrEmpty(password));
+        if (_context.Config.SignProvider is TongMacSignProvider mac)
+            await mac.StartLoginAsync(uin, !string.IsNullOrEmpty(password), token);
 
-        token.UnsafeRegister(_ =>
+        using var cancellation = token.UnsafeRegister(_ =>
         {
             _transEmpSource?.TrySetCanceled();
             _captchaSource?.TrySetCanceled();
@@ -95,13 +127,13 @@ internal class WtExchangeLogic : ILogic, IDisposable
 
         if (!_context.SocketContext.Connected)
         {
-            await _context.SocketContext.Connect();
+            if (!await _context.SocketContext.Connect(token)) throw new IOException("QQ_CONNECTION_FAILED");
             _timers[HeartBeatTag].Change(0, 2000);
         }
 
         // Tong.sign owns fresh in-memory signing state after a process restart. A local
         // D2/A2 can never replace EasyLogin + its authenticated response + SDK init.
-        if (_context.Config.SignProvider is not TongSignProvider
+        if (_context.Config.SignProvider is not (TongSignProvider or TongMacSignProvider)
             && _context.Keystore.WLoginSigs is { D2.Length: not 0, A2.Length: not 0 })
         {
             _context.LogInfo(Tag, "Valid session detected, doing online task");
@@ -114,6 +146,8 @@ internal class WtExchangeLogic : ILogic, IDisposable
 
     public async Task<bool> Logout()
     {
+        try
+        {
         if (_context.IsOnline)
         {
             var result = await _context.EventContext.SendEvent<SsoUnregisterEventResp>(new SsoUnregisterEventReq());
@@ -129,9 +163,15 @@ internal class WtExchangeLogic : ILogic, IDisposable
             }
         }
 
-        _context.SocketContext.Disconnect();
-        if (_context.Config.SignProvider is TongSignProvider tong) await tong.CloseAsync();
         return true;
+        }
+        finally
+        {
+            _context.IsOnline = false;
+            _context.SocketContext.Disconnect();
+            if (_context.Config.SignProvider is TongSignProvider tong) await tong.CloseAsync();
+            if (_context.Config.SignProvider is TongMacSignProvider mac) await mac.CloseAsync();
+        }
     }
 
     private async Task<bool> ManualLogin(long uin, string? password)
@@ -173,7 +213,7 @@ internal class WtExchangeLogic : ILogic, IDisposable
                     _context.EventInvoker.PostEvent(new BotLoginEvent((int)result.State, result.Tips));
                     // A rejected EasyLogin attempt cannot silently become QR/password
                     // within the same signing flow. Keep tickets local for explicit recovery.
-                    if (_context.Config.SignProvider is TongSignProvider) return false;
+                    if (_context.Config.SignProvider is TongSignProvider or TongMacSignProvider) return false;
                     break;
             }
         }
@@ -315,6 +355,16 @@ internal class WtExchangeLogic : ILogic, IDisposable
                                 await completedCaptcha.CompleteVerificationAsync(tongCaptcha, new System.Text.Json.Nodes.JsonObject { ["kind"] = "captcha_accepted" });
                             result = await _context.EventContext.SendEvent<PasswordLoginEventResp>(new PasswordLoginEventReq(password, (ticket, randStr, sid)));
                             break;
+                        case NTLoginRetCode.LOGIN_ERROR_UNUSUAL_DEVICE when _context.Config.SignProvider is TongMacSignProvider
+                            && result.UnusualSigs is { Length: > 0 } unusual:
+                            var qr = await _context.EventContext.SendEvent<TransEmp31EventResp>(new TransEmp31EventReq(unusual));
+                            _context.Keystore.State.QrSig = qr.QrSig;
+                            _unusualPassword = true;
+                            _transEmpSource = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                            _context.EventInvoker.PostEvent(new BotQrCodeEvent(qr.Url, qr.Image));
+                            await _timers[QueryStateTag].DisposeAsync();
+                            _timers[QueryStateTag] = new Timer(OnQueryState, true, 0, 2000);
+                            return await _transEmpSource.Task && await Online();
                         case NTLoginRetCode.LOGIN_ERROR_NEW_DEVICE:
                             _context.LogInfo(Tag, "New device login required");
 
@@ -336,8 +386,8 @@ internal class WtExchangeLogic : ILogic, IDisposable
                             string url = HttpUtility.ParseQueryString(json.StrUrl.Split("?")[1])["str_url"] ?? throw new InvalidOperationException();
                             request = JsonHelper.Serialize(new NTNewDeviceQrCodeQuery { Uint32Flag = 0, Token = Convert.ToBase64String(Encoding.UTF8.GetBytes(url.Replace('*', '+').Replace('-', '/').Replace("==", ""))) });
 
-                            _timers[NewDeviceTag] = new Timer(OnNewDevice, (interfaceUrl, request), 0, 2000);
                             _transEmpSource = new TaskCompletionSource<bool>();
+                            _timers[NewDeviceTag] = new Timer(OnNewDevice, (interfaceUrl, request), 0, 2000);
                             if (await _transEmpSource.Task) return await Online();
                             break;
                         default:
@@ -412,6 +462,7 @@ internal class WtExchangeLogic : ILogic, IDisposable
         try
         {
             if (_context.Config.SignProvider is TongSignProvider tong) await tong.InitializeAccountAsync();
+            if (_context.Config.SignProvider is TongMacSignProvider mac) await mac.EnsureSecurityAsync(_token ?? default);
             var infoSync = await _context.EventContext.SendEvent<InfoSyncEventResp>(new InfoSyncEventReq());
             if (infoSync.Message == "register success")
             {
@@ -450,7 +501,7 @@ internal class WtExchangeLogic : ILogic, IDisposable
 
     private void OnQueryState(object? state) => Task.Run(async () =>
     {
-        bool tongPolling = _context.Config.SignProvider is TongSignProvider;
+        bool tongPolling = _context.Config.SignProvider is TongSignProvider or TongMacSignProvider;
         if (tongPolling && !await _tongPoll.WaitAsync(0)) return;
         try
         {
@@ -463,17 +514,37 @@ internal class WtExchangeLogic : ILogic, IDisposable
 
         switch (transEmp12)
         {
-            case { State: TransEmp12EventResp.TransEmpState.Confirmed, Data: { } data }:
-                _context.Keystore.WLoginSigs.TgtgtKey = data.TgtgtKey;
-                _context.Keystore.WLoginSigs.NoPicSig = data.NoPicSig;
-                _context.Keystore.WLoginSigs.A1 = data.TempPassword;
-                _context.Keystore.Uin = transEmp12.Uin;
+            case { State: TransEmp12EventResp.TransEmpState.Confirmed } when isUnusual || transEmp12.Data is not null:
+                if (_context.Config.SignProvider is TongMacSignProvider accountOwner && transEmp12.Uin != 0)
+                    accountOwner.ValidateAccount(transEmp12.Uin);
+                if (isUnusual && _context.Config.SignProvider is TongMacSignProvider)
+                {
+                    if (transEmp12.Uin != 0 && transEmp12.Uin != _context.Keystore.Uin)
+                        throw new InvalidOperationException("TONG_MAC_QR_ACCOUNT_MISMATCH");
+                }
+                else if (transEmp12.Data is { } data)
+                {
+                    _context.Keystore.WLoginSigs.TgtgtKey = data.TgtgtKey;
+                    _context.Keystore.WLoginSigs.NoPicSig = data.NoPicSig;
+                    _context.Keystore.WLoginSigs.A1 = data.TempPassword;
+                    _context.Keystore.Uin = transEmp12.Uin;
+                }
 
                 _timers[QueryStateTag].Change(Timeout.Infinite, Timeout.Infinite);
 
                 if (isUnusual)
                 {
-                    var result = await _context.EventContext.SendEvent<UnusualEasyLoginEventResp>(new UnusualEasyLoginEventReq());
+                    if (_unusualPassword)
+                    {
+                        var passwordResult = await _context.EventContext.SendEvent<UnusualPasswordLoginEventResp>(
+                            new UnusualPasswordLoginEventReq(transEmp12.UnusualProof ?? []));
+                        if (passwordResult.State == NTLoginRetCode.LOGIN_SUCCESS)
+                            _context.EventInvoker.PostEvent(new BotRefreshKeystoreEvent(_context.Keystore));
+                        _transEmpSource.TrySetResult(passwordResult.State == NTLoginRetCode.LOGIN_SUCCESS);
+                        _context.EventInvoker.PostEvent(new BotLoginEvent((int)passwordResult.State, passwordResult.Tips));
+                        break;
+                    }
+                    var result = await _context.EventContext.SendEvent<UnusualEasyLoginEventResp>(new UnusualEasyLoginEventReq(transEmp12.UnusualProof));
 
                     if (result.State == NTLoginRetCode.LOGIN_SUCCESS)
                     {
@@ -543,7 +614,7 @@ internal class WtExchangeLogic : ILogic, IDisposable
 
     private void OnNewDevice(object? state) => Task.Run(async () =>
     {
-        bool tongPolling = _context.Config.SignProvider is TongSignProvider;
+        bool tongPolling = _context.Config.SignProvider is TongSignProvider or TongMacSignProvider;
         if (tongPolling && !await _tongPoll.WaitAsync(0)) return;
         try
         {

@@ -18,8 +18,9 @@ internal class TransEmp31EventResp(string url, byte[] image, byte[] qrSig) : Pro
 
 internal class TransEmp12EventReq : ProtocolEvent;
 
-internal class TransEmp12EventResp(byte state, long uin, (byte[], byte[], byte[])? data) : ProtocolEvent
+internal class TransEmp12EventResp(byte state, long uin, (byte[], byte[], byte[])? data, byte[]? unusualProof = null) : ProtocolEvent
 {
+    public byte[]? UnusualProof { get; } = unusualProof;
     public TransEmpState State { get; } = (TransEmpState)state;
     
     public long Uin { get; } = uin;

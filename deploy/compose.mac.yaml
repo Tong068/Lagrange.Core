@@ -1,0 +1,38 @@
+services:
+  tong-sign:
+    image: ${TONG_SIGN_IMAGE:?Build the local Tong.sign image and set TONG_SIGN_IMAGE}
+    environment:
+      TONG_ACCESS_TOKEN: ${TONG_ACCESS_TOKEN:?Set a local service credential}
+    volumes:
+      - tong-state:/app/.private
+    ports:
+      - "127.0.0.1:${TONG_HTTP_PORT:-18080}:18080"
+    cpus: 1.0
+    mem_limit: 512m
+    pids_limit: 128
+    restart: "no"
+  milky:
+    image: ${MILKY_IMAGE:-lagrange-milky:mac-local}
+    build:
+      context: ..
+      dockerfile: Lagrange.Milky/Resources/Dockerfile
+    environment:
+      Lagrange__Protocol__Signer__Token: ${TONG_ACCESS_TOKEN:?Set a local service credential}
+      Milky__AccessToken: ${MILKY_ACCESS_TOKEN:?Set a Milky API credential}
+      LAGRANGE_LOGIN_MODE: ${LAGRANGE_LOGIN_MODE:-resume}
+    volumes:
+      - milky-state:/data
+      - ./appsettings.mac.docker.json:/data/appsettings.json:ro
+    ports:
+      - "127.0.0.1:${MILKY_HTTP_PORT:-3000}:3000"
+    depends_on:
+      tong-sign:
+        condition: service_healthy
+    cpus: 2.0
+    mem_limit: 512m
+    pids_limit: 128
+    stop_grace_period: 20s
+    restart: "no"
+volumes:
+  tong-state:
+  milky-state:

@@ -22,15 +22,16 @@ internal abstract partial class ClientListener : IClientListener
     /// </summary>
     protected ClientListener() { }
 
-    private async Task<bool> InternalConnectAsync(SocketSession session, string uri, ushort port)
+    private async Task<bool> InternalConnectAsync(SocketSession session, string uri, ushort port, CancellationToken ct)
     {
         try
         {
-            await session.Socket.ConnectAsync(uri, port);
+            await session.Socket.ConnectAsync(uri, port, ct);
             session.Generation = checked((ulong)Interlocked.Increment(ref _connectionSerial));
             _ = ReceiveLoop(session);
             return true;
         }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { RemoveSession(session); throw; }
         catch (Exception e)
         {
             RemoveSession(session);
@@ -42,7 +43,7 @@ internal abstract partial class ClientListener : IClientListener
     /// <summary>
     /// Connect to the server
     /// </summary>
-    public Task<bool> Connect(string uri)
+    public Task<bool> Connect(string uri, CancellationToken ct = default)
     {
         bool isIPv6 = uri.Contains("::");
         ushort port = (ushort)(isIPv6 ? 14000 : 8080);
@@ -55,10 +56,10 @@ internal abstract partial class ClientListener : IClientListener
             return Task.FromResult(false);
         }
 
-        return InternalConnectAsync(createdSession, uri, port);
+        return InternalConnectAsync(createdSession, uri, port, ct);
     }
     
-    public Task<bool> Connect(string uri, ushort port)
+    public Task<bool> Connect(string uri, ushort port, CancellationToken ct = default)
     {
         SocketSession? previousSession = Session, createdSession = null;
         if (previousSession != null || // The client has been connected
@@ -68,7 +69,7 @@ internal abstract partial class ClientListener : IClientListener
             return Task.FromResult(false);
         }
 
-        return InternalConnectAsync(createdSession, uri, port);
+        return InternalConnectAsync(createdSession, uri, port, ct);
     }
 
     /// <summary>
@@ -86,17 +87,17 @@ internal abstract partial class ClientListener : IClientListener
     /// <param name="buffer"></param>
     /// <param name="timeout"></param>
     /// <returns></returns>
-    public ValueTask<int> Send(ReadOnlyMemory<byte> buffer, SocketFlags flags = SocketFlags.None, int timeout = -1)
+    public async ValueTask<int> Send(ReadOnlyMemory<byte> buffer, SocketFlags flags = SocketFlags.None, int timeout = -1, CancellationToken cancellationToken = default)
     {
         try
         {
             var session = Session; // Send the data
-            if (session == null) return ValueTask.FromResult(-1);
+            if (session == null) return -1;
 
             CancellationTokenSource? userCts;
             CancellationTokenSource? linkedCts;
             CancellationToken token;
-            if (timeout == -1)
+            if (timeout == -1 && !cancellationToken.CanBeCanceled)
             {
                 userCts = null;
                 linkedCts = null;
@@ -104,14 +105,14 @@ internal abstract partial class ClientListener : IClientListener
             }
             else
             {
-                userCts = new CancellationTokenSource(timeout);
-                linkedCts = CancellationTokenSource.CreateLinkedTokenSource(session.Token, userCts.Token);
+                userCts = timeout == -1 ? null : new CancellationTokenSource(timeout);
+                linkedCts = CancellationTokenSource.CreateLinkedTokenSource(session.Token, cancellationToken, userCts?.Token ?? default);
                 token = linkedCts.Token;
             }
             
             try
             {
-                return session.Socket.SendAsync(buffer, flags, token);
+                return await session.Socket.SendAsync(buffer, flags, token);
             }
             finally
             {
@@ -119,10 +120,11 @@ internal abstract partial class ClientListener : IClientListener
                 linkedCts?.Dispose();
             }
         }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
         catch (Exception e)
         {
             OnSocketError(e, buffer);
-            return ValueTask.FromResult(-1);
+            return -1;
         }
     }
 

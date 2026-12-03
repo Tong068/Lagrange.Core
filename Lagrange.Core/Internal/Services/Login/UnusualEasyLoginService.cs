@@ -14,7 +14,9 @@ internal class UnusualEasyLoginService : BaseService<UnusualEasyLoginEventReq, U
     {
         if (context.Keystore.WLoginSigs.A1 is not { Length: > 0 } a1) throw new InvalidOperationException("A1 is not set");
 
-        var reqBody = new NTLoginEasyLoginUnusualDeviceReqBody { A1 = a1, };
+        if (context.Config.SignProvider is TongMacSignProvider && input.Proof is not { Length: > 0 })
+            throw new InvalidOperationException("TONG_MAC_UNUSUAL_DEVICE_PROOF_REQUIRED");
+        var reqBody = new NTLoginEasyLoginUnusualDeviceReqBody { A1 = a1, UnusualDeviceCheckSucceedSig = input.Proof ?? [] };
         return new ValueTask<ReadOnlyMemory<byte>>(NTLoginCommon.Encode(context, reqBody));
     }
 

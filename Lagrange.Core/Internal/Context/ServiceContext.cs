@@ -53,6 +53,12 @@ internal class ServiceContext
 
     public int GetNewSequence()
     {
+        if (_context.Config.SignProvider is TongMacSignProvider)
+        {
+            int next = Interlocked.Increment(ref _sequence);
+            if (next <= 0) throw new InvalidOperationException("TONG_MAC_SEQUENCE_EXHAUSTED_RESTART_REQUIRED");
+            return next;
+        }
         Interlocked.CompareExchange(ref _sequence, 5000000, 9900000);
         return Interlocked.Increment(ref _sequence);
     }

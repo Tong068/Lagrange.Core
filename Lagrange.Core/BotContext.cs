@@ -98,6 +98,7 @@ public class BotContext : IDisposable
         try
         {
             if (Config.SignProvider is TongSignProvider tong) tong.Dispose();
+            if (Config.SignProvider is TongMacSignProvider mac) mac.Dispose();
         }
         finally
         {

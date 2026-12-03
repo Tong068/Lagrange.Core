@@ -31,6 +31,7 @@ public class LoginService(IHostEnvironment environment, ILogger<LoginService> lo
     private readonly ICaptchaResolver _captchaResolver = captchaResolver;
 
     private CancellationTokenSource? _cts;
+    private readonly SemaphoreSlim _save = new(1, 1);
     private CancellationToken StoppingToken => _cts?.Token
         ?? throw new Exception("The service has not been started yet.");
 
@@ -46,11 +47,30 @@ public class LoginService(IHostEnvironment environment, ILogger<LoginService> lo
         _lagrange.EventInvoker.RegisterEvent<BotSMSEvent>(OnSms);
         _lagrange.EventInvoker.RegisterEvent<BotNewDeviceVerifyEvent>(OnNewDeviceVerify);
 
-        bool success = await (_password != null
-            ? _lagrange.Login(_uin, _password, _cts.Token)
-            : _lagrange.Login(_cts.Token));
-
-        if (!success) throw new Exception("Failed to login for account {_uin}."); // TODO
+        bool success;
+        try
+        {
+            if (_lagrange.Config.SignProvider is TongMacSignProvider mac)
+            {
+                await mac.InitializeAsync(_cts.Token);
+                // Persist public identity before any QQ request, even if login never finishes.
+                await OnRefreshKeystore(_lagrange, new BotRefreshKeystoreEvent(_lagrange.Keystore));
+            }
+            success = await (_password != null
+                ? _lagrange.Login(_uin, _password, _cts.Token)
+                : _lagrange.Login(_cts.Token));
+            if (!success) throw new InvalidOperationException("QQ login was rejected");
+        }
+        catch
+        {
+            if (_lagrange.Config.SignProvider is TongMacSignProvider failed)
+            {
+                using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+                try { await failed.CloseAsync(timeout.Token); }
+                catch { _logger.LogWarning("Mac SDK close was not confirmed after startup failure"); }
+            }
+            throw;
+        }
         _logger.LogLoginSuccess(_uin, _lagrange.Config.Protocol, _lagrange.AppInfo.CurrentVersion);
 
         _lagrange.EventInvoker.UnregisterEvent<BotQrCodeEvent>(OnQrCode);
@@ -62,8 +82,22 @@ public class LoginService(IHostEnvironment environment, ILogger<LoginService> lo
 
     private async Task OnRefreshKeystore(BotContext lagrange, BotRefreshKeystoreEvent @event)
     {
+        await _save.WaitAsync(StoppingToken);
+        try
+        {
         string ksPath = Path.Combine(_environment.ContentRootPath, $"{_uin}.ks");
-        await File.WriteAllTextAsync(ksPath, Serializer.JsonSerialize(@event.Keystore), StoppingToken);
+        string temporary = ksPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        var options = new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.Write, Share = FileShare.None };
+        if (!OperatingSystem.IsWindows()) options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+        await using (var file = new FileStream(temporary, options))
+        {
+            byte[] bytes = System.Text.Encoding.UTF8.GetBytes(Serializer.JsonSerialize(@event.Keystore));
+            await file.WriteAsync(bytes, StoppingToken);
+            file.Flush(true);
+        }
+        File.Move(temporary, ksPath, overwrite: true);
+        }
+        finally { _save.Release(); }
     }
 
     private async Task OnQrCode(BotContext lagrange, BotQrCodeEvent @event)
@@ -115,7 +149,11 @@ public class LoginService(IHostEnvironment environment, ILogger<LoginService> lo
         _lagrange.EventInvoker.UnregisterEvent<BotRefreshKeystoreEvent>(OnRefreshKeystore);
 
         _cts?.Cancel();
-        await _lagrange.Logout().WaitAsync(ct);
+        try { await _lagrange.Logout().WaitAsync(ct); }
+        finally
+        {
+            if (_lagrange.Config.SignProvider is TongMacSignProvider mac) await mac.CloseAsync(ct);
+        }
     }
 }
 

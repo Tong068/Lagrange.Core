@@ -145,4 +145,12 @@ internal static class NTLoginCommon
         sigs.D2 = tickets.D2;
         sigs.D2Key = tickets.D2Key;
     }
+
+    internal static void SaveMacAccount(BotContext context, NTLoginAccoutInfo account)
+    {
+        if (context.Config.SignProvider is not TongMacSignProvider) return;
+        if (account is null || account.Uin != (ulong)context.Keystore.Uin || !account.Uid.StartsWith("u_", StringComparison.Ordinal))
+            throw new InvalidDataException("TONG_MAC_LOGIN_IDENTITY_INVALID");
+        context.Keystore.Uid = account.Uid;
+    }
 }

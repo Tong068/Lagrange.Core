@@ -1,0 +1,197 @@
+{
+  "date": "2026-12-03",
+  "profile": "macos-x64-7.0.3-54395",
+  "policy": "macos-fixed-no-hit-v1",
+  "lagrange_base_head": "df959f8a214731e454b738ed30eda63e4641196c",
+  "tong_base_head": "ba27c64a74ed3b40f71b673f061227ed1ca7db19",
+  "source_state": "Mac branch integration; exact source files pinned by content hashes and tong_commit",
+  "adapter_copy_identical": true,
+  "tong_files": [
+    {
+      "path": "adapters/macos/TongMacSdkClient.cs",
+      "sha256": "59378661e7939af92008f5728551cf8b399defa478f4b7d5db8a57b479000dae"
+    },
+    {
+      "path": "src/macos_api.rs",
+      "sha256": "d5af731206a4273fa0a123854be72bd26b3ea286f5f34c120e1b3b232d2eae42"
+    },
+    {
+      "path": "src/macos/sdk.rs",
+      "sha256": "3c6af39e00f327c7575d4882ea8bd920f8cee0c835326b54600dabbf6c42a3b5"
+    },
+    {
+      "path": "src/macos/authenticated_token.rs",
+      "sha256": "200e604ad3a54c9f43cb5c608d27d681b124272c8bab1f08974e96ac2eef57cc"
+    },
+    {
+      "path": "src/macos/command_sets.rs",
+      "sha256": "ecc0acd6f3b3d86599b4f66f3f7fcb255b102eca9bc7ced49647dcf7964ddae4"
+    },
+    {
+      "path": "crates/runtime/src/lib.rs",
+      "sha256": "5d39308f4a2297c8ebb6535d6bad884902975aad61ea796d7ecc5b55379da671"
+    },
+    {
+      "path": "resources/macos-54395-v1/provenance.json",
+      "sha256": "06d4e8ef967892eeddc7b7b137b0b668c16a00454789a0c6399a71c9a2b8d9a6"
+    },
+    {
+      "path": "src/macos/token.rs",
+      "sha256": "d80bf9ae6510d8809b6ed47064a809d4989d110c96391a90f0136eb173229d6c"
+    },
+    {
+      "path": "scripts/macos_token.py",
+      "sha256": "dc32678885631c49b0fa45b46771956153855101a588350933f6d7ae785dd221"
+    },
+    {
+      "path": "scripts/test_macos_token.py",
+      "sha256": "11a0dc8f4a5e36681660b24774ea298bba5e60b1d7eb331336f0fecfe01c3284"
+    }
+  ],
+  "lagrange_files": [
+    {
+      "path": "Lagrange.Core/BotContext.cs",
+      "sha256": "fb4f43ed907bfabcbf80d2636dd639e2d99664834ed70c5f447c11367b7c0f0d"
+    },
+    {
+      "path": "Lagrange.Core/Common/BotAppInfo.cs",
+      "sha256": "279997318fa2d27f58483b6576b12ec8b5050faae511d5f6a1c431ca955ae8b1"
+    },
+    {
+      "path": "Lagrange.Core/Common/BotKeystore.cs",
+      "sha256": "bc60ced668785d43585d19faa2641113697e5e8b342549dfed3060f8b645b07e"
+    },
+    {
+      "path": "Lagrange.Core/Common/TongMacCommands.cs",
+      "sha256": "38f8b10158985476d27be483e6ecc71ddc5c99401cec1c8764223bcc5aed24e0"
+    },
+    {
+      "path": "Lagrange.Core/Common/TongMacProfile.cs",
+      "sha256": "8ea407e4419d1aa22f1d10122484771fb39c22ad624229f0419a4d4ab527ce65"
+    },
+    {
+      "path": "Lagrange.Core/Common/TongMacSdkClient.cs",
+      "sha256": "59378661e7939af92008f5728551cf8b399defa478f4b7d5db8a57b479000dae"
+    },
+    {
+      "path": "Lagrange.Core/Common/TongMacSignProvider.cs",
+      "sha256": "b1177d5f3caa6a1f414ff16af467765167e5782cd3f90852a3e7023ade3227aa"
+    },
+    {
+      "path": "Lagrange.Core/Common/TongMacSignature.cs",
+      "sha256": "967526934b32cdb691f9808f65c1932652ffdd44c2a22fb5809f1c7508a6b7b9"
+    },
+    {
+      "path": "Lagrange.Core/Internal/Context/PacketContext.Mac.cs",
+      "sha256": "697be1a81b340e60498e8bc5deca737e12d63bf0b2df6f7d1b6e176d6207b8ee"
+    },
+    {
+      "path": "Lagrange.Core/Internal/Context/PacketContext.cs",
+      "sha256": "c633ead6bad8bf5aa378eca512b8fd382bfbf1c50328305349e10c235b25e9b7"
+    },
+    {
+      "path": "Lagrange.Core/Internal/Context/ServiceContext.cs",
+      "sha256": "9d3d99c0790f4286c620db592c49dbbee5b33cac857e11d7c0dc812e7c51cb9b"
+    },
+    {
+      "path": "Lagrange.Core/Internal/Context/SocketContext.cs",
+      "sha256": "cc5b0b3f4bb1e8769199fe6daca6037a66e915723ae74528287b855ef932ba85"
+    },
+    {
+      "path": "Lagrange.Core/Internal/Context/TongLoginBridge.cs",
+      "sha256": "0408d3fbfdee54aca9fe5df4ebd3b82ab2b9e941b46d6e9445e377adb3b097c7"
+    },
+    {
+      "path": "Lagrange.Core/Internal/Events/Login/NTLoginEvent.cs",
+      "sha256": "7d3765f1e87f54779a37faaad81be050d3648df0e7472fc22cf7c14f44bdc022"
+    },
+    {
+      "path": "Lagrange.Core/Internal/Events/Login/TransEmpEvent.cs",
+      "sha256": "a787f755175ae31c9a73b37e14c373604f32fbcdbbd29de9353228fb5aac86d3"
+    },
+    {
+      "path": "Lagrange.Core/Internal/Logic/WtExchangeLogic.cs",
+      "sha256": "7369f8cada2109f42431321230f338c51f782338f8ee8ae2de2ffcdc633e99ec"
+    },
+    {
+      "path": "Lagrange.Core/Internal/Network/ClientListener.cs",
+      "sha256": "ea276c06b24fa1c54f6b5931d22fb69106b1447d2cae18e6686633cd232a320b"
+    },
+    {
+      "path": "Lagrange.Core/Internal/Packets/Login/TlvQrCode.cs",
+      "sha256": "43735097a07964e140ffc68d6350de40c19fa76f5abc8472e9e42a433a31be62"
+    },
+    {
+      "path": "Lagrange.Core/Internal/Services/Login/NTLoginCommon.cs",
+      "sha256": "546e0dcf646fb2b5c0e3a2d52068c4d66eb508c1d948848c22ace4021834f106"
+    },
+    {
+      "path": "Lagrange.Core/Internal/Services/Login/NewDeviceLoginService.cs",
+      "sha256": "bc3384481fc2ada1f0e4b337d01bdc88a63c18cccd31bb185242491585b61ced"
+    },
+    {
+      "path": "Lagrange.Core/Internal/Services/Login/PasswordLoginService.cs",
+      "sha256": "2f06d5bdc4dfc9efd82cb2bd5cfc799e805b47656139db443c0fc13af763eb10"
+    },
+    {
+      "path": "Lagrange.Core/Internal/Services/Login/TransEmpService.cs",
+      "sha256": "770bb1cd15eb2b4e451753000f2b52097d0bb9fcea9a520f34914ea7b05319ac"
+    },
+    {
+      "path": "Lagrange.Core/Internal/Services/Login/UnusualEasyLoginService.cs",
+      "sha256": "034116393409823c75ef5e444fedf396e9cb2568f716eb03e3106d1f31df5b17"
+    },
+    {
+      "path": "Lagrange.Core/Internal/Services/Login/UnusualPasswordLoginService.cs",
+      "sha256": "b26568d2c391453b6a253b32c5606fc8b7c0aa885d177fd38db81320c4c551f1"
+    },
+    {
+      "path": "Lagrange.Milky/Configurations/LagrangeConfiguration.cs",
+      "sha256": "d65673c7e221d3b27a782d3d678c57eba0105c8b8d208f884b32ee7259e55587"
+    },
+    {
+      "path": "Lagrange.Milky/Extensions/HostApplicationBuilderExtension.cs",
+      "sha256": "5fe536bffb712759f1baa5e6ab757cfa7d09004c0f564f386cde948087878ce6"
+    },
+    {
+      "path": "Lagrange.Milky/Login/LoginService.cs",
+      "sha256": "37e4dbfb9b56e740ca85948cf6d698853f1e87eabb73aeb8a88fc35e75d857e5"
+    },
+    {
+      "path": "Lagrange.Milky/Resources/Dockerfile",
+      "sha256": "f26655b07bd93d9a3c5598fe4514ddb2634db8972d2a1a76ca789ceff5d19171"
+    },
+    {
+      "path": "deploy/appsettings.mac.docker.json",
+      "sha256": "632a8e22854e824bb1989db99da64dd4398e6c426e469e50e0d86528c522b952"
+    },
+    {
+      "path": "docs/tong-mac-profile.md",
+      "sha256": "a15afe76dac020846cf78a87e93b9bd1773fa9eab4b815a3a4e20c3e10f0bfd6"
+    },
+    {
+      "path": "docs/tong-mac-sdk.md",
+      "sha256": "4b599f070486071fc993539bbf726be34a38889184ef23e232b9a80595c4ca9b"
+    },
+    {
+      "path": "tests/Tong.Adapter.Tests/MacIntegrationChecks.cs",
+      "sha256": "f8c9a95b0e32f4c7f2922a059f1bd902d918bcec15c53e8fdece2beaaba7979d"
+    },
+    {
+      "path": "tests/Tong.Adapter.Tests/Program.cs",
+      "sha256": "0bd59e0989f9eddca164edfc89780e005f3da6e893db28e36a20075219bfad26"
+    },
+    {
+      "path": "deploy/compose.mac.yaml",
+      "sha256": "06c9bebe17a0bee9ad7271c1efc7e8b3da433b0bf49cfbb09b9d0227f194d3ff"
+    },
+    {
+      "path": "Lagrange.Milky/Program.cs",
+      "sha256": "ffdd4dae379cdaaf7d2292f14b090e5e128432069d007c3a2ff29eaef73ed580"
+    }
+  ],
+  "linux_provenance_preserved": "docs/tong-adapter-source.json",
+  "settings_default_fix": "2026-12-03; native response constructor defaults at x64 0x2f10644..0x2f1065d; cryptographic authentication unchanged",
+  "cold_identity_fix": "Cold empty-string and 0 identities use the existing native reset equivalence in both readiness and signing; nonzero account changes still require authenticated refresh.",
+  "tong_commit": "96763706443c5d408025579ea9b0e6573facca74"
+}

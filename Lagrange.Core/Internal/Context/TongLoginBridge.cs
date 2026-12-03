@@ -13,6 +13,23 @@ internal static class TongLoginBridge
 {
     internal static void Bind(BotContext context,ProtocolEvent input,BotSsoPacket packet)
     {
+        if (context.Config.SignProvider is TongMacSignProvider)
+        {
+            packet.TongOperation = input switch
+            {
+                KeyExchangeEventReq => "mac_key_exchange",
+                EasyLoginEventReq => "mac_easy_login",
+                PasswordLoginEventReq => "mac_password",
+                NewDeviceLoginEventReq => "mac_new_device",
+                UnusualEasyLoginEventReq => "mac_easy_confirmation",
+                UnusualPasswordLoginEventReq => "mac_password_confirmation",
+                TransEmp31EventReq => "mac_qr_fetch",
+                TransEmp12EventReq => "mac_qr_poll",
+                LoginEventReq { Cmd: LoginEventReq.Command.Tgtgt } => "mac_qr_a1",
+                _ => null
+            };
+            return;
+        }
         if (context.Config.SignProvider is not TongSignProvider) return;
         packet.TongOperation=input switch {
             KeyExchangeEventReq => "key_exchange",

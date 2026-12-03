@@ -28,6 +28,13 @@ static async Task WaitFor(Func<bool> condition)
     while(!condition()) await Task.Delay(10,timeout.Token);
 }
 int count=0;
+if (args is ["--mac-http", var macUrl, var tokenVariable])
+{
+    await MacIntegrationChecks.RealHttpAsync(macUrl, Environment.GetEnvironmentVariable(tokenVariable)
+        ?? throw new InvalidOperationException("Missing synthetic HTTP test credential environment"));
+    return;
+}
+count += await MacIntegrationChecks.RunAsync();
 if (args is ["--container-smoke"]) count += await ContainerSmokeChecks.RunAsync();
 count += await MilkyMessageChecks.RunAsync();
 count += await EasyLoginChecks.RunAsync(args.Length == 2 ? args[0] : null, args.Length == 2 ? args[1] : null);

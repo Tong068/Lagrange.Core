@@ -1,6 +1,7 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0.404-noble AS build
 ARG SOURCE_REVISION=local-build
 WORKDIR /src
+ENV DOTNET_PROCESSOR_COUNT=2
 COPY Lagrange.Milky/*.csproj Lagrange.Milky/
 COPY Lagrange.Core/*.csproj Lagrange.Core/
 COPY Lagrange.Core.Generator/*.csproj Lagrange.Core.Generator/
@@ -15,6 +16,7 @@ COPY Lagrange.Proto.Generator/ Lagrange.Proto.Generator/
 COPY Lagrange.Milky/ Lagrange.Milky/
 COPY Lagrange.Milky.Generator/ Lagrange.Milky.Generator/
 RUN dotnet publish Lagrange.Milky/Lagrange.Milky.csproj -c Release --no-restore \
+    -m:2 -p:UseSharedCompilation=false \
     -p:PublishAot=false -p:IsAotCompatible=false -p:UseAppHost=false \
     -p:SourceRevisionId=$SOURCE_REVISION --self-contained false -o /out
 
@@ -24,7 +26,8 @@ RUN mkdir -p /data /opt/lagrange \
     && chmod 0700 /data
 COPY --from=build /out/ /opt/lagrange/
 COPY deploy/appsettings.docker.json /opt/lagrange/appsettings.default.json
-COPY --chmod=755 deploy/docker-entrypoint.sh /usr/local/bin/lagrange-milky
+COPY deploy/docker-entrypoint.sh /usr/local/bin/lagrange-milky
+RUN chmod 755 /usr/local/bin/lagrange-milky
 ENV DOTNET_EnableDiagnostics=0 \
     DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1
 WORKDIR /data

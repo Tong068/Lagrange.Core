@@ -30,6 +30,9 @@ public class BotAppInfo
 
     public ushort AppClientVersion { get; init; }
 
+    public uint? QrCodeMiscBitMap { get; init; }
+    public byte QrCodeTlvVersion { get; init; } = 1;
+
     private static readonly BotAppInfo Linux = new()
     {
         Os = "Linux",

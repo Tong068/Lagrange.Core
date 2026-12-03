@@ -3,6 +3,7 @@ using System.IO;
 using System.Text;
 using System.Threading.Tasks;
 using Lagrange.Milky.Extensions;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
 namespace Lagrange.Milky;
@@ -39,8 +40,13 @@ public static class Program
         builder.ConfigureMilky();
 
         var host = builder.Build();
-
-        await host.RunAsync();
+        var lifetime = host.Services.GetRequiredService<IHostApplicationLifetime>();
+        try { await host.RunAsync(); }
+        catch (OperationCanceledException) when (lifetime.ApplicationStopping.IsCancellationRequested)
+        {
+            // SIGTERM while the hosted login service is starting is a normal
+            // shutdown. Protocol failures still propagate with a nonzero exit.
+        }
     }
 
     private static void SetConsoleEncoding(bool isNoStdin, bool isNoStdout)

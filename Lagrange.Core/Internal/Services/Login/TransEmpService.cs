@@ -58,7 +58,11 @@ internal class TransEmpService : BaseService<ProtocolEvent, ProtocolEvent>
                     int retry = reader.Read<int>();
                     var tlvs = ProtocolHelper.TlvUnPack(ref reader);
 
-                    return new ValueTask<ProtocolEvent>(new TransEmp12EventResp(retCode, uin, (tlvs[0x1e], tlvs[0x19], tlvs[0x18])));
+                    (byte[], byte[], byte[])? data = tlvs.TryGetValue(0x1e, out var key) && tlvs.TryGetValue(0x19, out var noPic)
+                        && tlvs.TryGetValue(0x18, out var a1) ? (key, noPic, a1) : null;
+                    tlvs.TryGetValue(0x3f, out var proof);
+                    if (data is null && proof is not { Length: > 0 }) throw new InvalidDataException("QR_CONFIRMATION_MATERIAL_MISSING");
+                    return new ValueTask<ProtocolEvent>(new TransEmp12EventResp(retCode, uin, data, proof));
                 }
 
                 return new ValueTask<ProtocolEvent>(new TransEmp12EventResp(retCode, 0, null));
